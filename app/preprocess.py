@@ -1,6 +1,5 @@
 """Предобработка: текст для модели, язык, дубли, числа."""
 import re
-from difflib import SequenceMatcher
 from urllib.parse import urlparse, urlunparse, parse_qsl, urlencode
 
 from . import config
@@ -9,14 +8,6 @@ from . import config
 def clean_text(s: str) -> str:
     s = re.sub(r"^\[[^\]]{2,20}\]\s*", "", (s or "").strip())  # служебные метки вроде [economist]
     return re.sub(r"[ \t\r\f\v]+", " ", s)
-
-
-def model_text(title: str, text: str) -> str:
-    """Заголовок + первые 2 абзаца (LaBSE читает ~256 токенов, поэтому ещё и обрезка по символам)."""
-    title = clean_text(title)
-    paras = [p.strip() for p in re.split(r"\n\s*\n|\n", clean_text(text)) if p.strip()]
-    body = " ".join(paras[:2])
-    return (title + ". " + body)[: config.load()["model"]["max_chars"]].strip()
 
 
 def detect_lang(text: str) -> str:
@@ -41,11 +32,6 @@ def norm_url(u: str) -> str:
 
 def host_of(u: str) -> str:
     return urlparse(u or "").netloc.lower().removeprefix("www.")
-
-
-def is_duplicate(a_title: str, b_title: str, threshold: float = 0.9) -> bool:
-    """Заголовки похожи ≥ 90 % (порог — часть определения дубля из ТЗ)."""
-    return SequenceMatcher(None, clean_text(a_title).lower(), clean_text(b_title).lower()).ratio() >= threshold
 
 
 _NUM = r"(\d+(?:[ \u00a0]\d{3})*(?:[.,]\d+)?)"

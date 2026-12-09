@@ -9,35 +9,7 @@ paths:
   indicators_seed: data/indicators_seed.csv
   db_demo: data/app_demo.db      # демо и живые данные хранятся раздельно
   db_live: data/app_live.db
-  embeddings: data/embeddings
   metrics: data/metrics.json
-  model_dir: models/LaBSE
-
-model:
-  name: sentence-transformers/LaBSE
-  max_chars: 1500          # LaBSE читает ~256 токенов: заголовок + первые 2 абзаца обрезаются по символам
-
-# --- Дубли (раздел 5.1): одинаковый URL, похожий заголовок или (для переводов) почти одинаковый вектор
-dedupe:
-  title_ratio: 0.9
-  embed_similarity: 0.93
-  window_days: 3
-
-# --- Поиск соседей и оценка новости (раздел 5.2–5.8)
-neighbors:
-  k: 7
-  weight_power: 4            # вес соседа = сходство ** 4 (острее выделяет самых близких)
-  close_margin: 0.05         # учитываем только близких соседей: сходство >= (лучшее - 0.05)
-  nearest_decide_n: 2        # если эти ближайшие соседи единодушны по знаку и расходятся с остальными — решают они
-  min_similarity: 0.45       # лучший сосед слабее — новость считаем не касающейся компании
-  relevant_share: 0.5        # доля релевантных соседей (с весами), чтобы считать «касается»
-  review_band: [0.4, 0.6]    # доля в этом диапазоне -> needs_review, confidence=low
-  review_similarity: 0.55    # лучший сосед слабее — needs_review
-  sign_margin: 0.2           # голоса «+»/«−» ближе — needs_review
-  dept_share: 0.5            # подразделение берём, если его вес > этой доли
-  max_impact_over_category: 1  # |impact| не больше максимальной категории + 1 (правило разметки эталона)
-  check_gap: 2               # расхождение |impact| и проверочной формулы > этого — needs_review
-  high_confidence_similarity: 0.7
 
 # --- Модификаторы (раздел 5.5): перемножаются
 modifiers:
@@ -223,21 +195,10 @@ demo:
   end: "2021-03-25"          # "сегодня" в демо-режиме
   indicators_from: "2020-11-01"
 
-# --- Второе мнение LLM (раздел 5.11)
-llm:
-  enabled: false
-  timeout_seconds: 10
-  url: "http://localhost:11434/api/generate"
-  model: "qwen2.5:7b"
-
-# --- Оценка качества
+# --- Оценка качества (метрики одни и те же для прежней системы и для Qwen)
 evaluate:
   big_event_abs_impact: 4
   big_event_detect_abs_impact: 3   # крупное событие «поймано», если система дала тот же знак и |impact| не меньше этого
-  objective: {recall_big: 1.0, macro_group_accuracy: 3.0, mae_impact: -0.2}   # критерий выбора k и порогов
-  k_grid: [5, 7, 10]
-  min_similarity_grid: [0.25, 0.35, 0.45, 0.55]
-  weight_power_grid: [1, 3, 4, 6]
 
 # =====================================================================================================================
 # Ядро оценки новостей — локальная модель Qwen3.5 (llama.cpp, llama-server). Уровень 1 кейса.
@@ -291,7 +252,7 @@ llm_core:
     max_attempts: 3                           # столько раз новость получает невалидный ответ — статус «ошибка модели»
     batch_limit: 25                           # «Проверить новость»: максимум строк CSV за раз (на CPU каждая — десятки секунд)
 
-retrieval:                                    # подбор примеров из эталона вместо LaBSE
+retrieval:                                    # подбор примеров из эталона (лексический поиск, без нейросети)
   method: bm25
   stemmer: russian
   min_score: 0.0
