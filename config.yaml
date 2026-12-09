@@ -237,6 +237,7 @@ llm_core:
   text_chars: 1500                            # сколько текста новости отдавать модели
   startup_timeout: 180                        # сколько ждём /health после запуска llama-server
   prompt_version: "v2"                        # меняется при правке app/prompts/system_ru.txt или схемы: сбрасывает кэш ответов
+  cache_demo: data/llm_cache_demo.jsonl       # готовые ответы на демо-новости (в репозитории): демо открывается сразу, без сервера модели
   cache: data/llm_cache.jsonl                 # кэш ответов: хеш(новость + модель + версия подсказки + примеры)
   consistency:
     max_impact_over_category: 1               # |impact| больше максимальной категории + 1 → needs_review (правило разметки эталона)

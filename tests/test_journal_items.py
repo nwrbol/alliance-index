@@ -146,3 +146,20 @@ def test_detail_older_than_reference_has_reason_and_link(env, client):
     d = client.get(f"/api/journal/items/{i['id']}").json()
     assert d["score"] is None and "эталон" in d["reason"] and d["url"] == "https://t.kg/old" and d["event_url"] == ""
     assert i["published_at"] == "2021-12-01 16:00"      # время из ленты, пересчитанное в часовой пояс Бишкека
+
+
+def test_journal_shows_departments_with_reasons_in_row_detail_and_csv(env, client):
+    fill([("Новая новость про Талас", "https://t.kg/n1", T)])
+    row = client.get("/api/journal/items").json()["items"][0]
+    assert [d["id"] for d in row["departments"]] == ["logistics", "management"] and row["departments"][0]["reason"]
+    d = client.get(f"/api/journal/items/{row['id']}").json()["score"]
+    assert d["departments_detail"][1]["source"] == "rule" and d["departments"] == ["Закупки и логистика", "Руководство компании"]
+    body = client.get("/api/journal/items.csv").text.lstrip("﻿")
+    rdr = list(csv.DictReader(io.StringIO(body)))
+    assert rdr[0]["departments"] == "Закупки и логистика;Руководство компании"
+    assert "перевал закрыт — грузы не дойдут" in rdr[0]["departments_reasons"] and "[правило]" in rdr[0]["departments_reasons"]
+
+
+def test_not_relevant_row_has_no_departments(env, client):
+    fill([("Спорт", "https://t.kg/s", T)], FakeScorer(relevant=0))
+    assert client.get("/api/journal/items").json()["items"][0]["departments"] == []

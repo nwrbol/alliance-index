@@ -24,7 +24,10 @@ class FakeScorer:
             raise self.error
         cats = {c: 0 for c in ("econ", "polit", "social", "tech", "nature")}
         return {"relevant": self.relevant, "impact": self.impact if self.relevant else 0, "tone": "negative", "cats": cats, "main_category": "social",
-                "departments": "", "method": "llm", "explanation": "e", "confidence": "low", "needs_review": 0, "details": {},
+                "departments": "Закупки и логистика;Руководство компании", "method": "llm", "explanation": "e",
+                "departments_detail": [{"id": "logistics", "name": "Закупки и логистика", "reason": "перевал закрыт — грузы не дойдут", "source": "llm", "rank": 1},
+                                       {"id": "management", "name": "Руководство компании", "reason": "правило: лицензия, госдоля", "source": "rule", "rank": 2,
+                                        "rule": "license_state"}], "confidence": "low", "needs_review": 0, "details": {},
                 "examples": [{"ref_id": "r1", "bm25": 3.2, "rank": 1, "source": "bm25"}],
                 "llm": {"model": "Qwen3.5-4B", "build": "b0", "latency_ms": 5, "raw": "{}", "prompt_version": "v1", "status": "occurred"}}
 
@@ -340,3 +343,17 @@ def test_old_database_is_migrated(tmp_path, monkeypatch):
     r = {x["id"]: x for x in rows("news")}
     assert r[1]["score_status"] == "scored" and r[2]["score_status"] == "queued"        # прежние оценки сохранены, остальное в очередь
     assert "vec" not in r[1] and not rows("sqlite_master", "WHERE name='neighbors'") and rows("sqlite_master", "WHERE name='prompt_examples'")
+
+
+def test_demo_is_reloaded_when_scored_by_another_model_or_prompt(env, monkeypatch):
+    from app import demo
+    cfg = config.load()
+    monkeypatch.setitem(cfg, "mode", "demo")
+    monkeypatch.setitem(cfg["paths"], "db_demo", str(env / "demo.db"))
+    db.init()
+    sc = FakeScorer()
+    monkeypatch.setattr(scoring_queue, "drain_cached", lambda s, limit=100000: 0)
+    assert "skipped" not in demo.load(sc)                                   # первая загрузка
+    assert demo.load(sc) == {"skipped": True}                               # тот же способ оценки — не пересчитываем
+    monkeypatch.setitem(cfg["llm_core"], "prompt_version", "v-next")
+    assert "skipped" not in demo.load(sc)                                   # версия подсказки сменилась — демо загружено заново

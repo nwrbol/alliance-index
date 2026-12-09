@@ -128,19 +128,21 @@ def emergency_flag(title: str, text: str) -> dict | None:
 class ResponseCache:
     """Кэш сырых ответов модели в JSONL: ключ = хеш(текст новости + модель + версия подсказки + примеры). Повторно не считаем."""
 
-    def __init__(self, path):
-        self.path, self.lock, self.data = path, threading.Lock(), None
+    def __init__(self, path, extra=()):
+        """path — свой кэш (дописывается); extra — готовые файлы только для чтения (data/llm_cache_demo.jsonl: ответы на демо-новости, идут в репозитории)."""
+        self.path, self.extra, self.lock, self.data = path, list(extra), threading.Lock(), None
 
     def _load(self):
         if self.data is None:
             self.data = {}
-            if self.path and self.path.exists():
-                for line in self.path.read_text(encoding="utf-8").splitlines():
-                    try:
-                        o = json.loads(line)
-                        self.data[o["key"]] = o
-                    except Exception:
-                        continue
+            for p in [*self.extra, self.path]:
+                if p and p.exists():
+                    for line in p.read_text(encoding="utf-8").splitlines():
+                        try:
+                            o = json.loads(line)
+                            self.data[o["key"]] = o
+                        except Exception:
+                            continue
         return self.data
 
     def get(self, key: str):
@@ -163,7 +165,7 @@ class Scorer:
         self.client = client or Client()
         self.core = llm_prompt.load_core_examples(self.ref.rows)
         c = config.load()["llm_core"]
-        self.cache = cache if cache is not None else ResponseCache(config.ROOT / c["cache"])
+        self.cache = cache if cache is not None else ResponseCache(config.ROOT / c["cache"], [config.ROOT / c["cache_demo"]])
 
     # ---- примеры
     def find_examples(self, title: str, text: str, exclude_ids=(), exclude_urls=()) -> list[dict]:

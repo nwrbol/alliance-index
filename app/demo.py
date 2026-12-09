@@ -10,9 +10,11 @@ csv.field_size_limit(10**9)
 
 def load(scorer, force: bool = False) -> dict:
     cfg = config.load()["demo"]
+    c = config.load()["llm_core"]
+    version = f"{c['model_file']}|{c['prompt_version']}"      # демо оценено другой моделью или подсказкой (в том числе прежней системой) — перезагружаем
     if not force:
         with db.session() as con:
-            loaded = db.get_meta(con, "demo_loaded") == "1"
+            loaded = db.get_meta(con, "demo_loaded") == "1" and db.get_meta(con, "demo_scored_with") == version
         if loaded:
             scoring_queue.drain_cached(scorer)   # то, что успело попасть в кэш ответов, оценивается сразу
             with db.session() as con:
@@ -35,6 +37,7 @@ def load(scorer, force: bool = False) -> dict:
         indicators.load_seed(con, upto=cfg["end"])
         days = index.rebuild(con, cfg["start"], cfg["end"])
         db.set_meta(con, "demo_loaded", "1")
+        db.set_meta(con, "demo_scored_with", version)
         db.set_meta(con, "as_of", cfg["end"])
         digest.write_files(con)
     return {"news": n, "days": days, "scored_from_cache": scored}
