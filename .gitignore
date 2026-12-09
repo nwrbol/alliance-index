@@ -9,3 +9,6 @@ data/live/
 *.log
 data/app_demo.db*
 data/app_live.db*
+# тяжёлые растровые материалы дизайн-системы (лежат локально, исходный архив у организаторов)
+design/*/assets/hero-bg.jpg
+design/*/assets/texture-*.png

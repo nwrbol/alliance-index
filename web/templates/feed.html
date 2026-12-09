@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}События{% endblock %}
 {% block content %}
-<h1>Лента событий</h1>
+<div class="page-head"><div class="eyebrow">События</div><h1>Лента событий</h1></div>
 <form class="filters" id="filters">
   <label>Подразделение
     <select name="dept"><option value="">Все</option>{% for d in depts %}<option>{{ d }}</option>{% endfor %}</select></label>
@@ -9,7 +9,7 @@
     <select name="cat"><option value="">Все</option>{% for k, v in cat_labels.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
   <label>С даты <input type="date" name="from"></label>
   <label>По дату <input type="date" name="to"></label>
-  <label style="flex-direction: row; align-items: center; gap: var(--space-2)"><input type="checkbox" name="review"> только требующие проверки</label>
+  <label class="check"><input type="checkbox" name="review"> только требующие проверки</label>
   <button class="btn" type="submit">Применить</button>
 </form>
 <p class="muted small" id="count"></p>

@@ -1,0 +1,22 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Checkbox & Radio</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{margin:0;padding:var(--sp-5);background:var(--corp-gray-100);font-family:var(--font-sans)}.stack{display:flex;flex-direction:column;gap:var(--sp-3)}.row{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center;background:var(--corp-white);padding:var(--sp-5);border-radius:var(--radius-lg)}.row.dark{background:var(--corp-black)}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3)}</style>
+</head><body><div id="root"></div>
+<script>
+const DS = window.AllianceAltynDesignSystem_ab1ff2; const h = React.createElement;
+
+const { Checkbox, Radio } = DS;
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'stack'},
+  h('div',{className:'row',style:{flexDirection:'column',alignItems:'flex-start'}},
+    h(Checkbox,{label:'Согласен на обработку персональных данных',defaultChecked:true}),
+    h(Checkbox,{label:'Подписаться на рассылку'}),
+    h(Checkbox,{label:'Недоступный пункт',disabled:true})),
+  h('div',{className:'row'},
+    h(Radio,{name:'kind',label:'Юр. лицо',defaultChecked:true}),
+    h(Radio,{name:'kind',label:'Физ. лицо'}),
+    h(Radio,{name:'kind',label:'ИП'}))));
+
+</script></body></html>

@@ -1,25 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Журнал сбора{% endblock %}
 {% block content %}
-<h1>Журнал сбора</h1>
-<p class="muted small">Что, когда и откуда скачано, с результатом и ссылкой на первоисточник. {% if mode == 'demo' %}Сейчас демо-режим: живой сбор выключен, журнал пуст (запустите с <code>--mode live</code>).{% endif %}</p>
+<div class="page-head"><div class="eyebrow">Журнал</div><h1>Журнал сбора</h1>
+<p class="muted">Что, когда и откуда скачано, с результатом и ссылкой на первоисточник. {% if mode == 'demo' %}Сейчас демо-режим: живой сбор выключен, журнал пуст (запустите с <code>--mode live</code>).{% endif %}</p></div>
 <div class="tabs" id="tabs">
   <button data-tab="sources" class="active">Источники</button>
   <button data-tab="items">Материалы</button>
   <button data-tab="indicators">Показатели</button>
 </div>
 
-<section id="tab-sources" class="card"><div class="table-wrap" id="sources-box"><p class="muted">Загрузка…</p></div></section>
+<section id="tab-sources" class="card light"><div class="table-wrap" id="sources-box"><p class="muted">Загрузка…</p></div></section>
 
-<section id="tab-items" class="card" hidden>
+<section id="tab-items" class="card light" hidden>
   <form id="jf" class="filters small">
     <label>Источник <select name="source"><option value="">все</option>{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
     <label>Группа <select name="group"><option value="">все</option>{% for g in groups %}<option>{{ g }}</option>{% endfor %}</select></label>
     <label>Статус <select name="status"><option value="">все</option>{% for k, v in statuses.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
     <label>С <input type="date" name="from"></label>
     <label>По <input type="date" name="to"></label>
-    <label><input type="checkbox" name="relevant" value="1"> только касающиеся компании</label>
-    <button type="submit">Показать</button>
+    <label class="check"><input type="checkbox" name="relevant" value="1"> только касающиеся компании</label>
+    <button class="btn" type="submit">Показать</button>
     <a id="csv-link" class="btn ghost" href="/api/journal/items.csv">Скачать CSV</a>
   </form>
   <p class="small muted" id="items-count"></p>
@@ -27,7 +27,7 @@
   <div class="pager" id="pager"></div>
 </section>
 
-<section id="tab-indicators" class="card" hidden>
+<section id="tab-indicators" class="card light" hidden>
   <div class="table-wrap" id="ind-box"><p class="muted">Загрузка…</p></div>
 </section>
 {% endblock %}

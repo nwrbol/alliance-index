@@ -1,0 +1,258 @@
+/* =========================================================
+   Альянс Алтын — Colors & Typography
+   Source: Official Brand Guideline (Гайдлайн) + Figma /UI-kit
+   TWO BRANDS:
+     1. CORPORATE  — main company brand (this file)
+     2. HR         — separate sub-brand for careers / recruitment
+                     (see colors_hr.css — awaiting official palette
+                      from guideline pages 2+)
+   ========================================================= */
+
+/* Local brand font — Onest Variable (official file) */
+@font-face {
+  font-family: 'Onest';
+  src: url('fonts/Onest-VariableFont_wght.ttf') format('truetype-variations'),
+       url('fonts/Onest-VariableFont_wght.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Google-hosted fallbacks for non-Onest families (Inter, Raleway, Lato) */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Raleway:wght@400;500;600;700&family=Lato:wght@400;500;700&display=swap');
+
+:root {
+  /* ===================================================
+     CORPORATE BRAND — per Гайдлайн §01 «Цветовая палитра»
+     =================================================== */
+
+  /* Primary brand colors */
+  --corp-yellow:       #FCB018;  /* Жёлтый · ОСНОВНОЙ цвет */
+  --corp-orange:       #FF760D;  /* Оранжевый · АКЦЕНТНЫЙ цвет */
+
+  /* Base neutrals (exact HEX from guideline) */
+  --corp-white:        #FFFFFF;  /* Белый */
+  --corp-black:        #000000;  /* Чёрный */
+  --corp-dark-gray:    #333333;  /* Тёмно-серый */
+  --corp-gray:         #646464;  /* Серый */
+  --corp-light-gray:   #A7A7A7;  /* Светло-серый */
+
+  /* Official signal / status colors */
+  --corp-norma:        #00948D;  /* Норма (teal, not green) */
+  --corp-avariya:      #E22D00;  /* Авария (bright red) */
+
+  /* Signature gradient (used for hero/branding backgrounds) */
+  --corp-gradient: linear-gradient(
+    135deg,
+    #D4D9DE  0%,
+    #8F98A3 35%,
+    #4A5768 70%,
+    #FFB347 100%
+  ); /* @kind other */
+  /* Soft "metal-to-gold" gradient per guideline sample */
+
+  /* ---------- Derived tokens (extended palette) ----------
+     Only gentle variations of the above, for states/surfaces. */
+  --corp-yellow-hover:  #E99F10;
+  --corp-yellow-soft:   #FFECC5;  /* tints for surfaces */
+  --corp-orange-hover:  #E86A0B;
+  --corp-orange-press:  #CC5A08;
+  --corp-gray-100:      #F4F4F4;
+  --corp-gray-200:      #EAEAEA;
+  --corp-gray-300:      #D9D9D9;
+  --corp-gray-400:      #B2B2B2;
+  --corp-black-blur-10: rgba(0,0,0,0.10);
+  --corp-black-blur-04: rgba(0,0,0,0.04);
+
+  /* ================= SEMANTIC TOKENS (CORPORATE) ================= */
+
+  /* Backgrounds */
+  --bg-page:           var(--corp-white);
+  --bg-inverted:       var(--corp-black);
+  --bg-surface-1:      var(--corp-gray-100);
+  --bg-surface-dark:   var(--corp-dark-gray);
+  --bg-accent-yellow:  var(--corp-yellow);
+  --bg-accent-orange:  var(--corp-orange);
+  --bg-blur-header:    rgba(0,0,0,0.10);
+
+  /* Text */
+  --fg-primary:        var(--corp-black);
+  --fg-secondary:      var(--corp-gray);
+  --fg-tertiary:       var(--corp-light-gray);
+  --fg-inverted:       var(--corp-white);
+  --fg-accent:         var(--corp-orange);
+
+  /* Borders */
+  --border-default:    var(--corp-gray-200);
+  --border-strong:     var(--corp-dark-gray);
+  --border-inverted:   rgba(255,255,255,0.16);
+
+  /* Controls */
+  --control-primary:   var(--corp-black);
+  --control-secondary: var(--corp-gray-100);
+
+  /* Icons */
+  --icon-default:      var(--corp-black);
+  --icon-secondary:    var(--corp-gray);
+  --icon-accent:       var(--corp-orange);
+  --icon-inverted:     var(--corp-white);
+  --icon-norma:        var(--corp-norma);
+  --icon-avariya:      var(--corp-avariya);
+
+  /* Buttons — per alliance-altyn.kg theme (dist/style.css): primary = yellow, secondary = orange, inverted = #262626 */
+  --btn-primary:        var(--corp-yellow);   /* #FCB018 */
+  --btn-primary-hover:  #F0990F;
+  --btn-primary-press:  #F08811;
+  --btn-primary-fg:     var(--corp-white);    /* site: white on yellow (1.9:1); portal variant uses #121212 — override per product */
+  --btn-secondary:      var(--corp-orange);   /* #FF760D */
+  --btn-secondary-hover:#EE5306;
+  --btn-secondary-press:#E64F09;
+  --btn-inverted:       #262626;
+  --btn-inverted-hover: #010101;
+  --btn-inverted-press: #262626;
+  --btn-white:          var(--corp-white);
+  --btn-disabled:       #D3D3D3;
+  --btn-accent:         var(--corp-orange);   /* legacy alias (HR scope overrides it) */
+  --btn-accent-hover:   var(--corp-orange-hover);
+  --btn-accent-press:   var(--corp-orange-press);
+
+  /* ===== Site tokens — alliance-altyn.kg (:root of the theme) ===== */
+  --text-tertiary:    #CBCBCB; /* @kind color */
+  --text-disabled:    #B9C2CE; /* @kind color */
+  --text-error:       #E82D37; /* @kind color */
+  --base-green:       #00A53D; /* @kind color */
+  --accent-gidro:     #0073FF; /* @kind color */ /* Альянс Гидро */
+  --bg-light-blue:    #DBEDF8; /* @kind color */
+  --bg-blur:          rgba(18,18,18,0.10);  /* @kind color */ /* header over photo */
+  --bg-blur-plate:    rgba(18,18,18,0.012); /* @kind color */ /* hero plate + blur(130px) */
+  --controls-primary: #222222; /* @kind color */ /* active tab / dark controls */
+  --controls-light:   #F4F4F4; /* @kind color */
+  --border-gray:      #E9E9E9; /* @kind color */ /* grid lines */
+  --border-light:     #F4F4F4; /* @kind color */ /* grid lines on white cards */
+  --border-dark:      #646464; /* @kind color */
+  --line:             var(--border-gray); /* @kind color */ /* cross-grid line colour */
+  /* Cross («+») geometry — the signature device */
+  --cross-size:      40px; /* @kind spacing */  --cross-size-sm: 20px; /* @kind spacing */
+  --cross-bar:       12px; /* @kind spacing */  --cross-bar-sm:  10px; /* @kind spacing */
+  --cross-stroke:     2px; /* @kind spacing */  --cross-stroke-sm: 1px; /* @kind spacing */
+  --cross-gap:       14px; /* @kind spacing */ /* line → cross gap */
+  --gutter:          40px; /* @kind spacing */ /* desktop grid gutter */
+  --gutter-sm:       20px; /* @kind spacing */ /* mobile grid gutter */
+
+  /* Status (signal) */
+  --status-norma:      var(--corp-norma);
+  --status-avariya:    var(--corp-avariya);
+  --status-neutral:    var(--corp-gray);
+
+  /* Disabled */
+  --disabled-control:  var(--corp-gray-200);
+  --disabled-text:     var(--corp-light-gray); /* @kind color */
+  --disabled-icon:     var(--corp-light-gray);
+
+  /* ================= TYPEFACES ================= */
+  --font-sans:     'Onest', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display:  'Onest', 'Raleway', sans-serif;
+  --font-ui:       'Inter', 'Onest', system-ui, sans-serif;
+  --font-number:   'Lato', 'Onest', monospace;
+  --font-accent:   'Raleway', 'Inter', sans-serif;
+
+  /* ================= TYPE SCALE · Desktop 1440 ================= */
+  --fs-display-1: 56px; /* @kind font */   --lh-display-1: 1.08; /* @kind other */
+  --fs-display-2: 36px; /* @kind font */   --lh-display-2: 1.08; /* @kind other */
+  --fs-h1: 48px;        /* @kind font */   --lh-h1: 1.10;        /* @kind other */
+  --fs-h2: 36px;        /* @kind font */   --lh-h2: 1.15;        /* @kind other */
+  --fs-h3: 24px;        /* @kind font */   --lh-h3: 1.20;        /* @kind other */
+  --fs-h4: 20px;        /* @kind font */   --lh-h4: 1.25;        /* @kind other */
+  --fs-subtitle: 18px;  /* @kind font */   --lh-subtitle: 1.33;  /* @kind other */
+  --fs-body: 16px;      /* @kind font */   --lh-body: 1.50;      /* @kind other */
+  --fs-body-sm: 14px;   /* @kind font */   --lh-body-sm: 1.42;   /* @kind other */
+  --fs-number-1: 64px;  /* @kind font */   --lh-number-1: 1.00;  /* @kind other */
+  --fs-number-2: 40px;  /* @kind font */   --lh-number-2: 1.20;  /* @kind other */
+  --fs-number-3: 24px;  /* @kind font */   --lh-number-3: 1.20;  /* @kind other */
+  --fs-button: 14px;    /* @kind font */   --lh-button: 1.10;    /* @kind other */
+  --fs-button-sm: 12px; /* @kind font */
+  --fs-tag: 14px;       /* @kind font */
+  --fs-tabs: 12px;      /* @kind font */
+  --fs-caption: 12px;   /* @kind font */
+  /* Site roles (alliance-altyn.kg), mobile → desktop */
+  --fs-hero: 80px;      /* @kind font */   --lh-hero: 0.92;   /* @kind other */
+  --fs-panel: 38px;     /* @kind font */   --lh-panel: 1.08;  /* @kind other */
+  --fs-card: 24px;      /* @kind font */   --lh-card: 1.12;   /* @kind other */
+
+  /* ================= SPACING ================= */
+  --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;
+  --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;  --sp-9: 36px; --sp-10: 40px;
+  --sp-12: 48px; --sp-16: 64px; --sp-20: 80px;
+  --sp-24: 96px; --sp-30: 120px;
+
+  /* Control sizes — from Figma /UI-kit (button 48, input 44–52, checkbox 20) */
+  --size-control:  52px; /* @kind spacing */
+  --size-icon-btn: 40px; /* @kind spacing */ /* site icon-button --big */
+  --size-check:    16px; /* @kind spacing */ /* site checkbox/radio */
+
+  /* ================= RADII ================= */
+  --radius-xs: 4px;  --radius-sm: 8px;   --radius-md: 12px;
+  --radius-button: 16px; /* site: desktop button; 12 on mobile */
+  --radius-input: 16px;  /* site: white fields in grey panels */
+  --radius-lg: 20px; --radius-card: 24px; --radius-xl: 30px;  --radius-2xl: 40px;
+  --radius-panel: 60px;  /* site: large grey panels */
+  --radius-pill: 999px;
+
+  /* ================= SHADOWS ================= */
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.12);
+  --shadow-glow-orange: 0 12px 40px rgba(255,118,13,0.30);
+
+  /* ================= MOTION ================= */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* @kind other */
+  --dur-fast: 150ms; /* @kind other */ --dur-med: 250ms; /* @kind other */ --dur-slow: 450ms; /* @kind other */
+}
+
+@media (max-width: 768px) {
+  :root {
+    --fs-display-1: 36px;  --fs-display-2: 28px;
+    --fs-h1: 32px;  --fs-h2: 28px;
+    --fs-h3: 22px;  --fs-h4: 18px;
+    --fs-number-1: 48px;  --fs-number-2: 32px;
+    --fs-hero: 40px; --fs-panel: 26px; --fs-card: 22px;
+    --radius-button: 12px;
+  }
+}
+
+html, body {
+  font-family: var(--font-sans);
+  color: var(--fg-primary);
+  background: var(--bg-page);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Site character: light 400 headings with tight leading (92–112%) */
+h1 { font-weight: 400; font-size: var(--fs-h1); line-height: var(--lh-h1); letter-spacing: -0.01em; margin: 0; }
+h2 { font-weight: 400; font-size: var(--fs-h2); line-height: var(--lh-h2); letter-spacing: -0.01em; margin: 0; }
+h3 { font-weight: 400; font-size: var(--fs-h3); line-height: var(--lh-h3); margin: 0; }
+h4 { font-weight: 400; font-size: var(--fs-h4); line-height: var(--lh-h4); margin: 0; }
+
+.aa-hero-title  { font-weight: 400; font-size: var(--fs-hero); line-height: var(--lh-hero); letter-spacing: -0.01em; }
+.aa-panel-title { font-weight: 400; font-size: var(--fs-panel); line-height: var(--lh-panel); }
+.aa-card-title  { font-weight: 400; font-size: var(--fs-card); line-height: var(--lh-card); }
+.aa-label       { font-weight: 500; font-size: var(--fs-caption); line-height: 1; text-transform: uppercase; color: var(--corp-orange); }
+.aa-nav         { font-weight: 500; font-size: var(--fs-body-sm); line-height: 1.08; }
+.aa-text-button { font-weight: 500; font-size: var(--fs-body-sm); line-height: 1.08; text-transform: uppercase; }
+
+.aa-display-1   { font-weight: 500; font-size: var(--fs-display-1); line-height: var(--lh-display-1); letter-spacing: -0.02em; }
+.aa-display-2   { font-weight: 500; font-size: var(--fs-display-2); line-height: var(--lh-display-2); letter-spacing: -0.01em; }
+.aa-subtitle    { font-size: var(--fs-subtitle); line-height: var(--lh-subtitle); color: var(--fg-secondary); }
+.aa-body        { font-size: var(--fs-body); line-height: var(--lh-body); }
+.aa-body-medium { font-weight: 500; font-size: var(--fs-body); line-height: var(--lh-body); }
+.aa-body-sm     { font-size: var(--fs-body-sm); line-height: var(--lh-body-sm); }
+.aa-number      { font-family: var(--font-number); font-weight: 500; font-size: var(--fs-number-1); line-height: var(--lh-number-1); letter-spacing: -0.02em; }
+.aa-number-2    { font-family: var(--font-number); font-weight: 500; font-size: var(--fs-number-2); line-height: var(--lh-number-2); }
+.aa-number-3    { font-family: var(--font-number); font-weight: 500; font-size: var(--fs-number-3); line-height: var(--lh-number-3); }
+.aa-button      { font-weight: 400; font-size: var(--fs-body); line-height: 1.12; }
+.aa-tag         { font-size: var(--fs-tag); line-height: 1.2; }
+.aa-tabs        { font-weight: 500; font-size: var(--fs-tabs); line-height: 1; text-transform: uppercase; letter-spacing: 0.04em; }
+.aa-caption     { font-size: var(--fs-caption); line-height: 1.2; color: var(--fg-secondary); }

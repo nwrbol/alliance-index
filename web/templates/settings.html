@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Настройки{% endblock %}
 {% block content %}
-<h1>Настройки (только чтение)</h1>
-<p class="muted">Все веса и пороги хранятся в <code>config.yaml</code>. Режим: <b>{{ cfg.mode }}</b> (demo — проигрывание демо-новостей, live — живой сбор).</p>
+<div class="page-head"><div class="eyebrow">Настройки</div><h1>Настройки</h1>
+<p class="muted">Только чтение. Все веса и пороги хранятся в <code>config.yaml</code>. Режим: <b>{{ cfg.mode }}</b> (demo — проигрывание демо-новостей, live — живой сбор).</p></div>
 <div class="grid even">
   <section class="card"><h2>Категории индекса</h2>
     <table><tr><th>Категория</th><th>Вес w</th><th>Полураспад, дн.</th></tr>

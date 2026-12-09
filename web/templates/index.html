@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Главная{% endblock %}
 {% block content %}
+<div class="page-head"><div class="eyebrow">Мониторинг внешней среды · Джеруй</div></div>
 <div class="grid hero">
   <section class="card" id="hero">
     <h2>Индекс компании <span class="muted small" id="asof"></span></h2>
@@ -26,8 +27,8 @@
     <p class="small"><a href="/feed">Вся лента →</a></p>
   </section>
 </div>
-<section style="margin-top: var(--space-4)">
-  <h2>Показатели</h2>
+<section class="section-gap">
+  <div class="eyebrow">Внешние показатели</div>
   <div class="grid tiles" id="tiles"></div>
 </section>
 {% endblock %}

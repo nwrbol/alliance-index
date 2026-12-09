@@ -1,52 +1,107 @@
-/* ВРЕМЕННЫЕ нейтральные токены. Фирменная дизайн-система «Альянс Алтын» (материалы чемпионата) пока не передана:
-   когда файлы появятся в design/, заменить значения здесь (и скопировать в web/static/css/tokens.css). */
+/* Токены дизайн-системы «Альянс Алтын» (источник: Дизайн-система Альянс Алтын / colors_and_type.css, гайдлайн).
+   Палитра бренда: жёлтый #FCB018 — основной, оранжевый #FF760D — только акцент,
+   нейтральные #000/#333/#646464/#A7A7A7/#FFF, сигнальные «Норма» #00948D и «Авария» #E22D00.
+   Новые цвета не добавлять. Остальной CSS и JS берут цвета только отсюда. */
+
+@font-face {
+  font-family: "Onest";
+  src: url("../fonts/Onest-VariableFont_wght.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  /* бренд */
-  --color-primary: #1d3557;
-  --color-primary-contrast: #ffffff;
-  --color-accent: #b8892b;
-  --color-bg: #f4f5f7;
-  --color-surface: #ffffff;
-  --color-text: #1b2430;
-  --color-text-muted: #5f6b7a;
-  --color-border: #dde1e7;
-  /* смысловые цвета */
-  --color-risk: #c0392b;
-  --color-opportunity: #2e8b57;
-  --color-warning: #d99a06;
-  --color-neutral: #6c7a89;
+  /* ---------- бренд (как в гайдлайне) ---------- */
+  --corp-yellow: #FCB018;
+  --corp-yellow-hover: #F0990F;
+  --corp-yellow-soft: #FFECC5;
+  --corp-orange: #FF760D;
+  --corp-white: #FFFFFF;
+  --corp-black: #000000;
+  --corp-ink: #121212;
+  --corp-dark-gray: #333333;
+  --corp-gray: #646464;
+  --corp-light-gray: #A7A7A7;
+  --corp-gray-100: #F4F4F4;
+  --corp-gray-200: #EAEAEA;
+  --corp-line: #E9E9E9;
+  --corp-control: #222222;
+  --corp-norma: #00948D;
+  --corp-avariya: #E22D00;
+
+  /* ---------- смысловые токены, которые использует сайт ---------- */
+  --color-primary: var(--corp-ink);            /* тёмные контролы, активная вкладка */
+  --color-primary-contrast: var(--corp-white);
+  --color-accent: var(--corp-orange);          /* подписи разделов, плюсы, фокус */
+  --color-brand: var(--corp-yellow);           /* основные кнопки, жёлтые поверхности */
+  --color-bg: var(--corp-white);
+  --color-surface: var(--corp-white);
+  --color-surface-alt: var(--corp-gray-100);
+  --color-surface-dark: var(--corp-ink);
+  --color-text: var(--corp-ink);
+  --color-text-muted: var(--corp-gray);
+  --color-text-faint: var(--corp-light-gray);
+  --color-border: var(--corp-line);
+
+  --color-risk: var(--corp-avariya);
+  --color-opportunity: var(--corp-norma);
+  --color-warning: var(--corp-yellow);
+  --color-warning-soft: var(--corp-yellow-soft);
+  --color-neutral: var(--corp-gray);
+
   /* зоны индекса */
-  --zone-good: #2e8b57;
-  --zone-neutral: #6c7a89;
-  --zone-warn: #d99a06;
-  --zone-bad: #c0392b;
-  /* категории риска */
-  --cat-econ: #b8892b;
-  --cat-polit: #1d3557;
-  --cat-social: #7b5ea7;
-  --cat-tech: #2a7f9e;
-  --cat-nature: #3f8f5b;
+  --zone-good: var(--corp-norma);
+  --zone-neutral: var(--corp-gray);
+  --zone-warn: var(--corp-yellow);
+  --zone-bad: var(--corp-avariya);
+
+  /* категории риска — только цвета бренда */
+  --cat-econ: var(--corp-yellow);
+  --cat-polit: var(--corp-ink);
+  --cat-social: var(--corp-orange);
+  --cat-tech: var(--corp-gray);
+  --cat-nature: var(--corp-light-gray);
+
   /* графики */
-  --chart-line: var(--color-primary);
-  --chart-grid: var(--color-border);
-  --chart-text: var(--color-text-muted);
-  --chart-marker: var(--color-risk);
-  /* типографика */
-  --font-base: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --chart-line: var(--corp-ink);
+  --chart-grid: var(--corp-line);
+  --chart-text: var(--corp-gray);
+  --chart-marker: var(--corp-orange);
+
+  /* ---------- типографика ---------- */
+  --font-base: "Onest", "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-heading: var(--font-base);
-  --font-size-base: 15px;
-  --font-size-small: 13px;
-  --font-size-big: 64px;
-  /* формы и отступы */
-  --radius-card: 12px;
+  --font-number: var(--font-base);   /* Lato для цифр грузится из сети; офлайн — Onest, это допускает дизайн-система */
+  --font-size-base: 16px;
+  --font-size-small: 14px;
+  --font-size-caption: 12px;
+  --font-size-h1: 48px;
+  --font-size-h2: 24px;
+  --font-size-h3: 18px;
+  --font-size-big: 96px;
+
+  /* ---------- формы и отступы ---------- */
+  --radius-xs: 4px;
+  --radius-small: 12px;
+  --radius-button: 16px;
+  --radius-card: 24px;
+  --radius-panel: 40px;
   --radius-pill: 999px;
-  --radius-small: 6px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --space-6: 32px;
-  --shadow-card: 0 1px 3px color-mix(in srgb, var(--color-text) 14%, transparent);
-  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  --space-6: 40px;
+  --space-7: 64px;
+  --gutter: 40px;
+  --shadow-card: none;                 /* бренд разделяет блоки заливкой, а не тенью */
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, .08);
+  --focus-ring: 0 0 0 3px rgba(255, 118, 13, .35);
+  --ease: cubic-bezier(.4, 0, .2, 1);
+}
+
+@media (max-width: 768px) {
+  :root { --font-size-h1: 32px; --font-size-h2: 22px; --font-size-big: 64px; --radius-button: 12px; --gutter: 20px; }
 }

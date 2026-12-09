@@ -1,0 +1,33 @@
+/* =========================================================
+   Альянс Алтын — HR SUB-BRAND Colors
+   ---
+   Separate palette used for recruitment / careers-facing
+   surfaces. Keep isolated from the corporate brand.
+   Import ONLY on HR pages; do not mix with colors_and_type.css
+   on the same surface.
+
+   ⚠️  Awaiting the official HR palette from the next pages
+       of the guideline. Placeholders below are taken from the
+       Figma `/page6/` careers mockups and must be confirmed.
+   ========================================================= */
+
+:root[data-brand="hr"],
+.hr-brand {
+  /* Placeholder (to be replaced once HR page of the guideline
+     is supplied). These are inferred from Figma only. */
+  --hr-primary:      #FF760D;   /* careers hero accent */
+  --hr-primary-soft: #FFE2A7;
+  --hr-ink:          #121212;
+  --hr-ink-soft:     #2A2A2A;
+  --hr-surface:      #FFECC5;   /* warm cream — people cards */
+  --hr-muted:        #646464;
+  --hr-white:        #FFFFFF;
+
+  /* Semantic (scoped) */
+  --fg-primary:     var(--hr-ink);
+  --fg-secondary:   var(--hr-muted);
+  --fg-accent:      var(--hr-primary);
+  --bg-page:        var(--hr-surface);
+  --bg-accent:      var(--hr-primary);
+  --btn-accent:     var(--hr-primary);
+}

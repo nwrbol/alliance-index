@@ -1,0 +1,23 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>Tags & Status Badges</title>
+<link rel="stylesheet" href="../../styles.css">
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{margin:0;padding:var(--sp-5);background:var(--corp-gray-100);font-family:var(--font-sans)}.stack{display:flex;flex-direction:column;gap:var(--sp-3)}.row{display:flex;gap:var(--sp-3);flex-wrap:wrap;align-items:center;background:var(--corp-white);padding:var(--sp-5);border-radius:var(--radius-lg)}.row.dark{background:var(--corp-black)}.row.photo{background:linear-gradient(135deg,var(--btn-secondary-press),var(--corp-yellow))}.white{background:var(--corp-white);padding:var(--sp-5) var(--sp-10);border-radius:var(--radius-lg)}</style>
+</head><body><div id="root"></div>
+<script>
+const DS = window.AllianceAltynDesignSystem_ab1ff2; const h = React.createElement;
+const ICON = (d) => h('svg',{viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.5,strokeLinecap:'round',strokeLinejoin:'round'},h('path',{d}));
+
+const { Tag, Badge } = DS;
+function Filters(){ const [v,setV]=React.useState('Все'); return ['Все','Жизнь в компании','Обучение и развитие','Сотрудничество с вузами'].map(t=>h(Tag,{key:t,active:v===t,onClick:()=>setV(t)},t)); }
+ReactDOM.createRoot(document.getElementById('root')).render(h('div',{className:'stack'},
+  h('div',{className:'row'}, h(Filters)),
+  h('div',{className:'row'},
+    h(Tag,{variant:'dark'},'Месторождение'), h(Tag,{variant:'ghost'},'Производство'), h(Tag,{variant:'yellow'},'С 2008'), h(Tag,{variant:'orange'},'Добыча'), h(Tag,{variant:'soft'},'Обогащение')),
+  h('div',{className:'row'},
+    h(Badge,{status:'norma'}), h(Badge,{status:'avariya'}), h(Badge,{status:'success'}), h(Badge,{status:'error'}), h(Badge,{status:'info'}), h(Badge,{status:'pending'}), h(Badge,{status:'neutral'})),
+  h('div',{className:'row dark'},
+    h(Tag,{variant:'inverted'},'Фабрика'), h(Tag,{variant:'inverted',active:true},'Офис'), h(Tag,{variant:'inverted'},'IT'))));
+
+</script></body></html>

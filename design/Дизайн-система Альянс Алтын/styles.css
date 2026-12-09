@@ -1,0 +1,5 @@
+/* Alliance Altyn — design-system entry stylesheet.
+   Corporate tokens + base type live in colors_and_type.css;
+   the HR sub-brand scope (:root[data-brand="hr"] / .hr-brand) in colors_hr.css. */
+@import url('colors_and_type.css');
+@import url('colors_hr.css');
