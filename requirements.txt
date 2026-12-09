@@ -1,5 +1,5 @@
 # Версии проверены на Python 3.12. Установка: python run.py (само создаст .venv и поставит всё).
-# torch берётся из CPU-индекса (run.py добавляет --extra-index-url https://download.pytorch.org/whl/cpu).
+# Сама модель (Qwen3.5) и llama.cpp ставятся не через pip: python scripts/setup_llm.py
 fastapi==0.165.0
 uvicorn==0.54.0
 pydantic==2.14.4
@@ -7,9 +7,10 @@ jinja2==3.1.6
 python-multipart==0.0.34
 pyyaml==6.0.3
 numpy==2.5.5
-sentence-transformers==6.3.0
-transformers==5.27.0
-torch==2.15.0
+rank-bm25==0.2.2
+snowballstemmer==3.2.1
+rapidfuzz==3.14.7
+huggingface_hub==2.6.0
 apscheduler==3.11.3
 httpx==0.28.1
 feedparser==6.0.14

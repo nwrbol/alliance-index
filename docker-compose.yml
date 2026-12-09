@@ -4,7 +4,8 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      - ./data:/app/data
+      - ./data:/app/data        # базы, кэш ответов модели и эталон сохраняются между запусками
     environment:
       - HF_HUB_OFFLINE=1
+    mem_limit: 10g              # Qwen3.5-4B Q4_K_M ~5–6 ГБ + сайт; для 9B нужно больше
     restart: unless-stopped
