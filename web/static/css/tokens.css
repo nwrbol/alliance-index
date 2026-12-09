@@ -1,0 +1,52 @@
+/* ВРЕМЕННЫЕ нейтральные токены. Фирменная дизайн-система «Альянс Алтын» (материалы чемпионата) пока не передана:
+   когда файлы появятся в design/, заменить значения здесь (и скопировать в web/static/css/tokens.css). */
+:root {
+  /* бренд */
+  --color-primary: #1d3557;
+  --color-primary-contrast: #ffffff;
+  --color-accent: #b8892b;
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-text: #1b2430;
+  --color-text-muted: #5f6b7a;
+  --color-border: #dde1e7;
+  /* смысловые цвета */
+  --color-risk: #c0392b;
+  --color-opportunity: #2e8b57;
+  --color-warning: #d99a06;
+  --color-neutral: #6c7a89;
+  /* зоны индекса */
+  --zone-good: #2e8b57;
+  --zone-neutral: #6c7a89;
+  --zone-warn: #d99a06;
+  --zone-bad: #c0392b;
+  /* категории риска */
+  --cat-econ: #b8892b;
+  --cat-polit: #1d3557;
+  --cat-social: #7b5ea7;
+  --cat-tech: #2a7f9e;
+  --cat-nature: #3f8f5b;
+  /* графики */
+  --chart-line: var(--color-primary);
+  --chart-grid: var(--color-border);
+  --chart-text: var(--color-text-muted);
+  --chart-marker: var(--color-risk);
+  /* типографика */
+  --font-base: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-heading: var(--font-base);
+  --font-size-base: 15px;
+  --font-size-small: 13px;
+  --font-size-big: 64px;
+  /* формы и отступы */
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --radius-small: 6px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --shadow-card: 0 1px 3px color-mix(in srgb, var(--color-text) 14%, transparent);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}

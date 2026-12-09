@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" role="img" aria-label="Альянс Алтын (временный логотип)">
+  <polygon points="4,40 24,6 44,40" fill="currentColor" opacity="0.9"/>
+  <polygon points="16,40 30,16 44,40" fill="currentColor" opacity="0.55"/>
+  <text x="56" y="31" font-family="inherit" font-size="22" font-weight="700" fill="currentColor">Альянс Алтын</text>
+</svg>

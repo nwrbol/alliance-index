@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Проверить новость{% endblock %}
+{% block content %}
+<h1>Проверить новость</h1>
+<p class="muted">Введите новость — система найдёт похожие события в эталоне и покажет оценку с объяснением. В базу ничего не сохраняется.</p>
+<div class="grid even">
+  <section class="card">
+    <h2>Одна новость</h2>
+    <form id="check-form">
+      <p><label>Заголовок<br><input name="title" style="width:100%" required></label></p>
+      <p><label>Текст<br><textarea name="text"></textarea></label></p>
+      <div class="filters">
+        <label>Источник <input name="source" placeholder="24.kg"></label>
+        <label>Дата <input type="date" name="date"></label>
+        <button class="btn" type="submit" id="btn-check">Оценить</button>
+      </div>
+    </form>
+    <hr style="border:0;border-top:1px solid var(--color-border)">
+    <h3>Или загрузить CSV</h3>
+    <p class="small muted">Колонки: title, text, source, date (до 200 строк).</p>
+    <input type="file" id="csv-file" accept=".csv">
+    <button class="btn ghost" id="btn-batch" type="button">Оценить файл</button>
+    <button class="btn ghost" id="btn-download" type="button" hidden>Скачать результат CSV</button>
+  </section>
+  <section class="card" id="result"><h2>Результат</h2><p class="muted">Здесь появится оценка.</p></section>
+</div>
+<section class="card" id="batch-result" style="margin-top: var(--space-4)" hidden></section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/check.js"></script>{% endblock %}

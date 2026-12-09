@@ -1,0 +1,159 @@
+# Все веса, пороги и сроки системы — только здесь. В коде числовых констант оценки нет.
+mode: demo            # demo — проигрывает data/demo_news.csv; live — живой сбор
+server: {host: 0.0.0.0, port: 8000}
+
+paths:
+  reference: data/reference.csv
+  test: data/test.csv
+  demo_news: data/demo_news.csv
+  indicators_seed: data/indicators_seed.csv
+  db: data/app.db
+  embeddings: data/embeddings
+  metrics: data/metrics.json
+  model_dir: models/LaBSE
+
+model:
+  name: sentence-transformers/LaBSE
+  max_chars: 1500          # LaBSE читает ~256 токенов: заголовок + первые 2 абзаца обрезаются по символам
+
+# --- Дубли (раздел 5.1): одинаковый URL, похожий заголовок или (для переводов) почти одинаковый вектор
+dedupe:
+  title_ratio: 0.9
+  embed_similarity: 0.93
+  window_days: 3
+
+# --- Поиск соседей и оценка новости (раздел 5.2–5.8)
+neighbors:
+  k: 7
+  weight_power: 3            # вес соседа = сходство ** weight_power (острее выделяет близкие новости)
+  min_similarity: 0.45       # лучший сосед слабее — новость считаем не касающейся компании
+  relevant_share: 0.5        # доля релевантных соседей (с весами), чтобы считать «касается»
+  review_band: [0.4, 0.6]    # доля в этом диапазоне -> needs_review, confidence=low
+  review_similarity: 0.55    # лучший сосед слабее — needs_review
+  sign_margin: 0.2           # голоса «+»/«−» ближе — needs_review
+  dept_share: 0.5            # подразделение берём, если его вес > этой доли
+  max_impact_over_category: 1  # |impact| не больше максимальной категории + 1 (правило разметки эталона)
+  check_gap: 2               # расхождение |impact| и проверочной формулы > этого — needs_review
+  high_confidence_similarity: 0.7
+
+# --- Модификаторы (раздел 5.5): перемножаются
+modifiers:
+  status:
+    done: 1.0                # принят, введён, закрыт, произошло
+    planned: 0.6             # обсуждается, планируется, может
+    cancelled: 0.0           # отменён, опровергнуто
+    done_words: [принят, принята, принято, введен, введён, введена, закрыт, закрыта, закрыли, запущен, запущена, подписан, подписано, произошл, начал, выплатил, оштрафовал, разграбил, подожгли, остановлен, приостановл, stuck, closed, adopted, launched, signed]
+    planned_words: [обсужда, обсудят, планир, предлага, предложи, может, могут, намерен, рассмотр, ожидает, собирается, будет, возможн, planned, proposed, may, could, expected, to be]
+    cancelled_words: [отменен, отменён, отмена, опроверг, не подтвердил, ложная, fake, denied, canceled, cancelled, refuted]
+  scale:                     # число в тексте -> коэффициент; итог зажимается в [min, max]
+    min: 0.7
+    max: 1.3
+    usd_kgs_rate: 85          # для перевода сумм в сомах в доллары при оценке масштаба
+    rules:
+      - {kind: percent, gte: 20, factor: 1.3}
+      - {kind: percent, gte: 10, factor: 1.15}
+      - {kind: percent, lt: 2, factor: 0.85}
+      - {kind: days, gte: 7, factor: 1.3}
+      - {kind: days, gte: 3, factor: 1.15}
+      - {kind: hours, gte: 24, factor: 1.2}
+      - {kind: hours, lt: 3, factor: 0.85}
+      - {kind: points, gte: 7, factor: 1.3}       # баллы землетрясения
+      - {kind: points, gte: 5, factor: 1.15}
+      - {kind: points, lt: 3, factor: 0.8}
+      - {kind: money_mln_usd, gte: 100, factor: 1.3}
+      - {kind: money_mln_usd, gte: 10, factor: 1.15}
+      - {kind: money_mln_usd, lt: 1, factor: 0.85}
+  source:
+    official: 1.0            # gov.kg, МЧС, Нацбанк, ведомства
+    media: 0.9               # крупные СМИ
+    social: 0.6              # соцсети, телеграм
+    extra_source_bonus: 0.1  # за каждый дополнительный источник той же новости
+    max_factor: 1.2
+    official_hosts: [gov.kg, mchs.gov.kg, nbkr.kg, minpriroda.gov.kg, minenergo.gov.kg, president.kg, cabinet.kg, kenesh.kg, customs.gov.kg]
+    social_hosts: [t.me, telegram.org, facebook.com, instagram.com, vk.com, ok.ru, twitter.com, x.com, tiktok.com, youtube.com]
+  gold_price_patterns: ["цена золота", "цены на золото", "золото подорожал", "золото подешевел", "котировки золота", "gold price", "стоимость золота", "унция золота"]
+
+# --- Показатели (раздел 5.9)
+indicators:
+  zscore_window_days: 30
+  zscore_gain: 1.5
+  weights: {gold: 0.45, weather: 0.20, diesel: 0.15, tariff: 0.10, usdkgs: 0.10}
+  direction: {gold: 1, weather: -1, diesel: -1, tariff: -1, usdkgs: 0.3}   # ослабление сома = слабый плюс
+  labels: {gold: "Цена золота", weather: "Погода на перевалах", diesel: "Дизельное топливо", tariff: "Тариф на электроэнергию", usdkgs: "USD/KGS"}
+  units: {gold: "USD/унция", weather: "индекс", diesel: "сом/л", tariff: "сом/кВт·ч", usdkgs: "сом"}
+  min_std: 0.0001            # защита от деления на ноль при плоском ряду
+  stale_days: 3              # старше — на сайте пометка «данные от …»
+  gold_api: "https://api.gold-api.com/price/XAU"
+  nbkr_url: "https://www.nbkr.kg/XML/daily.xml"
+  weather_url: "https://api.open-meteo.com/v1/forecast"
+  # ориентировочные координаты; перед боевым запуском уточнить
+  weather_points:
+    - {name: Джеруй, lat: 42.78, lon: 72.45}
+    - {name: Тоо-Ашуу, lat: 42.60, lon: 73.85}
+    - {name: Өтмөк, lat: 42.55, lon: 73.20}
+  weather_penalty: {snow_cm_per_day: 5, cold_c: -20, wind_ms: 15}   # пороги «плохой погоды»
+  csv_fallback_dir: data/live          # сюда можно положить diesel.csv, tariff.csv и др. (ts,value)
+
+# --- Индекс (раздел 5.10)
+index:
+  news_weight: 0.6
+  indicators_weight: 0.4
+  scale_S: 13
+  window_days: 30
+  extra_source_cap: 1
+  categories:
+    econ:   {w: 1.25, half_life_days: 5,  label: Экономический}
+    polit:  {w: 1.25, half_life_days: 14, label: Политический}
+    tech:   {w: 1.0,  half_life_days: 3,  label: Технологический}
+    social: {w: 0.75, half_life_days: 7,  label: Социальный}
+    nature: {w: 0.75, half_life_days: 2,  label: Природный}
+  zones:                     # границы (нижняя граница включается)
+    good: 1.0
+    warn: -1.0
+    bad: -2.0
+  backtest:                  # подбор S: p95 модуля новостной части N(t) приводится к целевому значению
+    s_grid: [6, 8, 10, 13, 16, 20, 25]
+    target_abs_p95: 3.0
+  event_marker_abs_impact: 4
+  review_marker_abs_impact: 3
+
+# --- Лента событий
+feed:
+  freshness_half_life_days: 7   # порядок в ленте: |impact| × 0.5^(возраст / этот срок)
+  default_limit: 100
+
+# --- Планировщик и сбор
+scheduler:
+  interval_minutes: 15
+live:
+  user_agent: "AllianceIndexBot/1.0 (прототип; вежливый сбор)"
+  pause_seconds: 1.5
+  timeout_seconds: 15
+  max_per_source: 15
+  rss_sources:
+    - {name: 24.kg, url: "https://24.kg/rss/", kind: media}
+    - {name: Kaktus.media, url: "https://kaktus.media/?lable=8&rss=1", kind: media}
+    - {name: AKIpress, url: "https://akipress.org/rss/news.rss", kind: media}
+    - {name: Kabar, url: "https://ru.kabar.kg/rss/", kind: media}
+  site_sources:
+    - {name: МЧС КР, url: "https://mchs.gov.kg/ru/news", kind: official, link_selector: "a[href*='/news/']"}
+demo:
+  start: "2020-12-15"        # окно проигрывания демо-новостей (реальные новости из собранного набора, помечены как демо)
+  end: "2021-03-25"          # "сегодня" в демо-режиме
+  indicators_from: "2020-11-01"
+
+# --- Второе мнение LLM (раздел 5.11)
+llm:
+  enabled: false
+  timeout_seconds: 10
+  url: "http://localhost:11434/api/generate"
+  model: "qwen2.5:7b"
+
+# --- Оценка качества
+evaluate:
+  big_event_abs_impact: 4
+  big_event_detect_abs_impact: 3   # крупное событие «поймано», если система дала тот же знак и |impact| не меньше этого
+  objective: {recall_big: 1.0, f1_relevant: 1.0, mae_impact: -0.2}   # критерий выбора k и порогов
+  k_grid: [5, 7, 10]
+  min_similarity_grid: [0.35, 0.45, 0.55]
+  weight_power_grid: [1, 3, 6]
