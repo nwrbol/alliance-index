@@ -33,6 +33,19 @@ function examplesTable(ns) {
     `<tr><td>${n.source === "core" ? '<span class="muted small" title="постоянный набор: подходящих по словам примеров не хватило">набор</span>' : Number(n.bm25).toFixed(1)}</td><td>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}<div class="muted small">${esc(n.date || "")}</div></td><td class="${signClass(n.impact)}">${n.impact == null ? "" : (n.relevant === 0 ? "0 · не касается" : signed(n.impact))}</td></tr>`).join("") + "</table>";
 }
 function plural(n, f) { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? f[2] : b > 1 && b < 5 ? f[1] : b === 1 ? f[0] : f[2]; }
+// Подразделения: метки (главное первым) и блок «Затронутые подразделения» с обоснованием под каждой; служба из правила помечена «правило»
+function deptTags(list, max) {
+  list = list || [];
+  const shown = max ? list.slice(0, max) : list;
+  const more = max && list.length > max ? ` <span class="muted small">ещё ${list.length - max}</span>` : "";
+  return shown.map((d, i) => `<span class="tag" title="${esc(d.reason || "")}">${i === 0 ? "<b>" : ""}${esc(d.name)}${i === 0 ? "</b>" : ""}</span>`).join("") + more || '<span class="muted small">не определены</span>';
+}
+function deptBlock(list) {
+  list = list || [];
+  if (!list.length) return '<h3>Затронутые подразделения</h3><p class="muted small">Не определены.</p>';
+  return '<h3>Затронутые подразделения</h3><ul class="small">' + list.map((d, i) =>
+    `<li><span class="tag">${i === 0 ? "<b>" : ""}${esc(d.name)}${i === 0 ? "</b>" : ""}</span>${d.source === "rule" ? ' <span class="chip demo" title="службу добавило правило, модель её не назвала">правило</span>' : ""}${d.news_count > 1 ? ` <span class="muted">· в ${d.news_count} новостях</span>` : ""}<div class="muted">${esc(d.reason || "обоснование не сохранено (оценка прежней версии)")}</div></li>`).join("") + "</ul>";
+}
 function reviewChip(ev) { return ev.needs_review ? '<span class="chip review" title="Низкая уверенность: стоит проверить вручную">проверить</span>' : ""; }
 
 // Верхняя строка: режим, последний сбор, сколько источников работает; баннер «нет связи».

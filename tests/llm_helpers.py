@@ -9,16 +9,22 @@ from app.retrieval import Retriever
 CATS = ["econ", "polit", "social", "tech", "nature"]
 
 
-def ref_row(i, title, relevant, impact, cats=(0, 0, 0, 0, 0), depts="", text="", split="reference", expl="Пояснение команды."):
-    r = {"id": f"r{i}", "title": title, "text": text, "url": f"https://ref/{i}", "relevant": relevant, "impact": impact, "departments": depts,
+def ref_row(i, title, relevant, impact, cats=(0, 0, 0, 0, 0), depts="", text="", split="reference", expl="Пояснение команды.", detail=""):
+    r = {"id": f"r{i}", "title": title, "text": text, "url": f"https://ref/{i}", "relevant": relevant, "impact": impact, "departments": depts, "departments_detail": detail,
          "explanation": expl, "date": "2020-01-01", "split": split}
     for c, v in zip(CATS, cats):
         r["cat_" + c] = v
     return r
 
 
-def answer(relevant=1, impact=-3, cats=(0, 0, 0, 3, 2), departments=("Закупки и логистика",), status="occurred", explanation="Перевал закрыт → срыв поставок."):
-    d = {"relevant": relevant, "impact": impact, "departments": list(departments), "status": status, "explanation": explanation}
+def dept(dep_id, reason=None):
+    return {"id": dep_id, "reason": reason or f"по факту из новости ({dep_id})"}
+
+
+def answer(relevant=1, impact=-3, cats=(0, 0, 0, 3, 2), departments=("logistics",), status="occurred", explanation="Перевал закрыт → срыв поставок."):
+    """departments: id или (id, обоснование) или готовый dict {id, reason}."""
+    deps = [d if isinstance(d, dict) else dept(*d) if isinstance(d, tuple) else dept(d) for d in departments]
+    d = {"relevant": relevant, "impact": impact, "departments": deps, "status": status, "explanation": explanation}
     for c, v in zip(CATS, cats):
         d["cat_" + c] = v
     return d
@@ -54,7 +60,7 @@ def corpus(*rows):
 
 
 def make_scorer(client, rows=None, monkeypatch=None):
-    rows = rows if rows is not None else corpus(ref_row(1, "Перевал Тоо-Ашуу закрыт из-за лавины", 1, -4, (0, 0, 0, 4, 3), "Закупки и логистика"))
+    rows = rows if rows is not None else corpus(ref_row(1, "Перевал Тоо-Ашуу закрыт из-за лавины", 1, -4, (0, 0, 0, 4, 3), "logistics"))
     if monkeypatch is not None:   # без постоянного набора из data/: в синтетическом эталоне таких id нет
         monkeypatch.setitem(config.load()["llm_core"], "fewshot_core", "data/__none__.csv")
     return Scorer(Reference(rows, Retriever(rows)), client=client, cache=ResponseCache(None))

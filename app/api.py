@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import config, db, demo, digest, index, indicators, journal, live, llm_server, scheduler, scoring_queue
+from . import config, db, demo, departments as deps, digest, index, indicators, journal, live, llm_server, scheduler, scoring_queue
 from .llm_client import Client, ModelBadOutput, ModelUnavailable
 from .llm_core import Scorer, flat
 
@@ -67,9 +67,7 @@ def p_index(request: Request):
 
 @app.get("/feed", response_class=HTMLResponse)
 def p_feed(request: Request):
-    with db.session() as con:
-        depts = sorted({d for r in con.execute("SELECT departments FROM scores WHERE departments!=''") for d in r[0].split(";") if d})
-    return page(request, "feed.html", active="feed", depts=depts)
+    return page(request, "feed.html", active="feed", depts=[{"id": d["id"], "name": d["name"]} for d in deps.all_departments()])
 
 
 @app.get("/event/{event_id}", response_class=HTMLResponse)
@@ -228,6 +226,7 @@ def api_indicators():
 
 def _event_dict(r) -> dict:
     d = dict(r)
+    d["departments_detail"] = deps.parse_detail(d.get("departments_detail"), d.get("departments") or "")
     d["departments"] = [x for x in (d.get("departments") or "").split(";") if x]
     d["details"] = json.loads(d["details"]) if d.get("details") else {}
     return d
@@ -244,9 +243,10 @@ def _events(dept, cat, dfrom, dto, review, limit):
     q = ("SELECT n.id, n.title, n.source, n.url, n.published_at, n.src_count, n.lang, n.is_demo, s.* FROM news n "
          "JOIN scores s ON s.news_id=n.id WHERE n.dup_of IS NULL AND s.relevant=1 AND n.published_at<=?")
     args = [today + "T99"]
-    if dept:
+    if dept:   # фильтр по названию или id службы (по полю departments: названия через «;»)
+        dep_id = deps.normalize(dept)
         q += " AND (';'||s.departments||';') LIKE ?"
-        args.append(f"%;{dept};%")
+        args.append(f"%;{deps.name(dep_id) if dep_id else dept};%")
     if cat:
         q += " AND s.main_category=?"
         args.append(cat)
@@ -270,6 +270,25 @@ def _events(dept, cat, dfrom, dto, review, limit):
     return {"items": rows[: (limit or cfg["feed"]["default_limit"])], "total": len(rows), "pending": pending}
 
 
+@app.get("/api/departments/summary")
+def api_departments_summary(days: int = 7):
+    """«Кого касается сейчас»: по каждой службе — число событий за последние дни и сумма |влияния| (события без дублей, касающиеся компании)."""
+    today = as_of()
+    d0 = (datetime.fromisoformat(today) - timedelta(days=days)).date().isoformat()
+    acc = {d["id"]: {"id": d["id"], "name": d["name"], "events": 0, "impact_sum": 0, "negative": 0} for d in deps.all_departments()}
+    with db.session() as con:
+        for r in con.execute("SELECT s.impact, s.departments_detail, s.departments FROM news n JOIN scores s ON s.news_id=n.id "
+                             "WHERE n.dup_of IS NULL AND s.relevant=1 AND n.published_at>? AND n.published_at<=?", (d0, today + "T99")):
+            for d in deps.parse_detail(r["departments_detail"], r["departments"]):
+                a = acc.get(d["id"])
+                if a:
+                    a["events"] += 1
+                    a["impact_sum"] += abs(r["impact"])
+                    a["negative"] += 1 if r["impact"] < 0 else 0
+    items = sorted(acc.values(), key=lambda a: (-a["impact_sum"], -a["events"], a["name"]))
+    return {"days": days, "as_of": today, "items": items}
+
+
 @app.get("/api/events/{event_id}")
 def api_event(event_id: int):
     with db.session() as con:
@@ -278,6 +297,11 @@ def api_event(event_id: int):
         if not r:
             raise HTTPException(404, "Событие не найдено")
         ev = _event_dict(r)
+        # объединение подразделений по всем новостям события: порядок — по числу новостей, обоснование — из самой свежей
+        dup_details = [deps.parse_detail(x["departments_detail"], x["departments"]) for x in con.execute(
+            "SELECT s.departments_detail, s.departments FROM news n JOIN scores s ON s.news_id=n.id WHERE n.dup_of=? AND s.relevant=1 "
+            "ORDER BY n.published_at DESC", (event_id,))]
+        ev["departments_detail"] = deps.union_for_event([ev["departments_detail"]] + dup_details) if ev["relevant"] else []
         ev["examples"] = journal.prompt_examples(con, event_id, {x["id"]: x for x in app.state.scorer.ref.rows})
         ev["model_label"] = journal.model_label(ev)
         ev["duplicates"] = [dict(d) for d in con.execute(
@@ -303,7 +327,7 @@ _jobs_lock = threading.Lock()
 def _score_one(item: dict) -> dict:
     res = app.state.scorer.score(item.get("title", ""), item.get("text", ""), item.get("source", ""), item.get("url", ""), item.get("date"))
     out = flat(res)
-    out.update(examples=res["examples"], details=res["details"], title=item.get("title", ""), llm={k: v for k, v in res["llm"].items() if k != "raw"},
+    out.update(departments_detail=res["departments_detail"], examples=res["examples"], details=res["details"], title=item.get("title", ""), llm={k: v for k, v in res["llm"].items() if k != "raw"},
                model_label=journal.model_label({"llm_model": res["llm"].get("model"), "method": res["method"]}))
     return out
 
@@ -378,6 +402,11 @@ def api_metrics():
     if not p.exists():
         return {"available": False}
     out = {"available": True, **json.loads(p.read_text(encoding="utf-8"))}
+    out.pop("predictions", None)
+    out.pop("predictions_no_rules", None)
+    bd = config.ROOT / "data" / "metrics_departments_before.json"
+    if bd.exists():
+        out["departments_before"] = json.loads(bd.read_text(encoding="utf-8"))
     b = config.ROOT / "data" / "metrics_knn_baseline.json"
     if b.exists():
         base = json.loads(b.read_text(encoding="utf-8"))

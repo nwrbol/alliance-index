@@ -1,13 +1,12 @@
 // Лента событий с фильтрами и карточка события.
 function detailHtml(ev) {
-  const deps = (ev.departments || []).map(d => `<span class="tag">${esc(d)}</span>`).join("") || '<span class="muted small">не определены</span>';
   const reasons = (ev.details && ev.details.review_reasons) || [];
   const llmSt = { occurred: "уже произошло", planned: "запланировано", discussed: "только обсуждается", cancelled: "отменено или опровергнуто", unknown: "не ясно" }[ev.llm_status];
   return `
     <div class="small muted">Тон: <b class="${signClass(ev.impact)}">${esc({ positive: "положительный", negative: "отрицательный", neutral: "нейтральный" }[ev.tone] || ev.tone)}</b> · главная категория: ${esc(APP.catLabels[ev.main_category] || "—")} · уверенность: ${esc(ev.confidence)} · источников: ${ev.src_count}${llmSt ? ` · статус события: ${esc(llmSt)}` : ""}</div>
     <div class="small muted">${esc(ev.model_label || "")}${ev.llm_build ? ` · llama.cpp ${esc(ev.llm_build)}` : ""}${ev.llm_latency_ms ? ` · ${(ev.llm_latency_ms / 1000).toFixed(0)} с на оценку` : ""}</div>
     ${catBars(ev)}
-    <div class="tags">${deps}</div>
+    ${deptBlock(ev.departments_detail)}
     <p>${esc(ev.explanation)}</p>
     ${reasons.length ? `<p class="small"><span class="chip review">проверить</span> ${esc(reasons.join("; "))}</p>` : ""}
     <h3>Примеры из эталона, которые видела модель</h3>${examplesTable(ev.examples)}
@@ -19,6 +18,7 @@ function cardHtml(e) {
   return `<article class="event ${severity(e.impact)}" data-id="${e.id}">
     <div class="head"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span>${reviewChip(e)}</div>
     <div class="muted small">${esc(e.published_at.slice(0, 10))} · ${esc(e.source)}${e.is_demo ? ' · <span class="chip demo">демо</span>' : ""} · <a href="/event/${e.id}">карточка</a> · ${sourceLink(e)}</div>
+    <div class="tags">${deptTags(e.departments_detail, 4)}</div>
     <div class="detail">Загрузка…</div></article>`;
 }
 
@@ -27,6 +27,7 @@ async function loadFeed() {
   const q = new URLSearchParams();
   const fd = new FormData(f);
   for (const k of ["dept", "cat", "from", "to"]) if (fd.get(k)) q.set(k, fd.get(k));
+  history.replaceState(null, "", q.toString() ? "?" + q.toString() : location.pathname);
   if (fd.get("review")) q.set("review", 1);
   const r = await api("/api/events?" + q.toString());
   document.getElementById("count").textContent = `Показано ${r.items.length} из ${r.total}`;
@@ -58,6 +59,9 @@ async function renderEventPage() {
 }
 
 if (document.getElementById("filters")) {
+  // ссылка «Кого касается сейчас» открывает ленту уже отфильтрованной по службе (?dept=<id>)
+  const qs = new URLSearchParams(location.search);
+  for (const k of ["dept", "cat", "from", "to"]) if (qs.get(k) && document.querySelector(`#filters [name=${k}]`)) document.querySelector(`#filters [name=${k}]`).value = qs.get(k);
   document.getElementById("filters").addEventListener("submit", e => { e.preventDefault(); loadFeed().catch(console.error); });
   loadFeed().catch(console.error);
 }

@@ -2,14 +2,13 @@
 let lastBatch = [];
 
 function resultHtml(r) {
-  const deps = (r.departments ? r.departments.split(";").filter(Boolean) : []).map(d => `<span class="tag">${esc(d)}</span>`).join("") || '<span class="muted small">—</span>';
   const reasons = (r.details && r.details.review_reasons) || [];
   const lat = r.llm && r.llm.latency_ms ? ` · ${(r.llm.latency_ms / 1000).toFixed(0)} с${r.llm.cached ? " (из кэша)" : ""}` : "";
   return `<h2>Результат ${r.needs_review ? '<span class="chip review">проверить</span>' : ""}</h2>
     <p class="small muted">${esc(r.model_label || "")}${lat}</p>
     <p>${r.relevant ? "Касается компании" : "Не касается компании"} · тон: <b>${esc({ positive: "положительный", negative: "отрицательный", neutral: "нейтральный" }[r.tone])}</b> · уверенность: ${esc(r.confidence)}</p>
     <p><span class="score ${signClass(r.impact)}" style="font-size:3rem">${signed(r.impact)}</span></p>
-    ${catBars(r)}<div class="tags">${deps}</div><p>${esc(r.explanation)}</p>
+    ${catBars(r)}${deptBlock(r.departments_detail)}<p>${esc(r.explanation)}</p>
     ${reasons.length ? `<p class="small"><span class="chip review">проверить</span> ${esc(reasons.join("; "))}</p>` : ""}
     <h3>Примеры из эталона, которые видела модель</h3>${examplesTable(r.examples)}`;
 }

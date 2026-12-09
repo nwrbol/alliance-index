@@ -4,7 +4,7 @@ import io
 import json
 from datetime import datetime, timedelta
 
-from . import config, live, scheduler
+from . import config, departments, live, scheduler
 
 PAGE_SIZE = 50
 
@@ -81,7 +81,7 @@ _PUB = "COALESCE(NULLIF(fi.published_time,''), NULLIF(fi.published_at,''), fi.co
 _BASE = ("SELECT fi.id, fi.collected_at, fi.published_at, fi.published_time, fi.source_name, fi.source_group, fi.url, fi.title, fi.status, "
          "fi.news_id, fi.dup_of, fi.note, s.news_id AS scored_id, s.relevant, s.impact, s.tone, s.main_category, s.cat_econ, s.cat_polit, "
          "s.cat_social, s.cat_tech, s.cat_nature, s.needs_review, s.departments, s.explanation, s.confidence, "
-         "nn.emergency AS emergency, nn.queue_error AS queue_error, nn.attempts AS attempts, " + _PUB + " AS pubkey "
+         "s.departments_detail, nn.emergency AS emergency, nn.queue_error AS queue_error, nn.attempts AS attempts, " + _PUB + " AS pubkey "
          "FROM fetch_items fi LEFT JOIN scores s ON s.news_id=COALESCE(fi.dup_of, fi.news_id) "
          "LEFT JOIN news nn ON nn.id=COALESCE(fi.dup_of, fi.news_id)")
 
@@ -145,6 +145,7 @@ def _row(r) -> dict:
         "relevant": bool(r["relevant"]) if scored else False, "needs_review": bool(r["needs_review"]) if scored else False,
         "news_id": r["news_id"], "dup_of": r["dup_of"], "note": r["note"] or "",
         "critical_pending": bool(r["status"] == "queued" and r["emergency"]),
+        "departments": departments.parse_detail(r["departments_detail"], r["departments"]) if (scored and r["relevant"]) else [],
     }
 
 
@@ -159,7 +160,7 @@ def items(con, page=1, sort="date", order="desc", **flt) -> dict:
 
 
 CSV_COLUMNS = ["published_at", "date_is_collected", "collected_at", "group", "source_name", "title", "url", "status", "relevant", "tone", "impact",
-               "main_category", "cat_econ", "cat_polit", "cat_social", "cat_tech", "cat_nature", "departments", "explanation", "confidence",
+               "main_category", "cat_econ", "cat_polit", "cat_social", "cat_tech", "cat_nature", "departments", "departments_reasons", "explanation", "confidence",
                "needs_review", "news_id", "dup_of", "note"]
 
 
@@ -176,6 +177,7 @@ def items_csv(con, sort="date", order="desc", **flt) -> str:
         w.writerow([d["published_at"], int(d["date_is_collected"]), d["collected_at"], d["group"], d["source_name"], d["title"], d["url"],
                     d["status_label"], int(d["relevant"]), d["tone_label"], d["impact"] if scored else "", d["main_category_label"],
                     *[r["cat_" + c] if scored else "" for c in CAT_LABELS], (r["departments"] or "") if scored else "",
+                    " | ".join(f"{x['name']}: {x['reason']}" + (" [правило]" if x.get("source") == "rule" else "") for x in d["departments"]),
                     (r["explanation"] or "") if scored else "", (r["confidence"] or "") if scored else "", int(d["needs_review"]),
                     d["news_id"] or "", d["dup_of"] or "", d["note"]])
     return "\ufeff" + buf.getvalue()   # BOM: Excel открывает кириллицу правильно
@@ -191,6 +193,7 @@ def _score_block(con, nid: int, refs: dict, n_examples: int) -> dict | None:
     return {"relevant": bool(r["relevant"]), "tone": r["tone"], "tone_label": TONE_LABELS.get(r["tone"], r["tone"]), "impact": r["impact"],
             "cats": {c: r["cat_" + c] for c in CAT_LABELS}, "main_category": r["main_category"] or "",
             "main_category_label": CAT_LABELS.get(r["main_category"], ""), "departments": [x for x in (r["departments"] or "").split(";") if x],
+            "departments_detail": departments.parse_detail(r["departments_detail"], r["departments"]) if r["relevant"] else [],
             "explanation": r["explanation"], "method": METHOD_LABELS.get(r["method"], r["method"]), "model_label": model_label(dict(r)),
             "confidence": r["confidence"], "needs_review": bool(r["needs_review"]), "review_reasons": det.get("review_reasons") or [],
             "llm_status": LLM_STATUS_LABELS.get(r["llm_status"], r["llm_status"] or ""), "llm_build": r["llm_build"] or "",

@@ -4,7 +4,7 @@
 <div class="page-head"><div class="eyebrow">События</div><h1>Лента событий</h1></div>
 <form class="filters" id="filters">
   <label>Подразделение
-    <select name="dept"><option value="">Все</option>{% for d in depts %}<option>{{ d }}</option>{% endfor %}</select></label>
+    <select name="dept"><option value="">Все</option>{% for d in depts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
   <label>Категория
     <select name="cat"><option value="">Все</option>{% for k, v in cat_labels.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
   <label>С даты <input type="date" name="from"></label>

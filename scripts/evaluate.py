@@ -15,16 +15,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from app import config, llm_prompt, llm_server  # noqa: E402
-from app.evalmetrics import errors, metrics  # noqa: E402
+from app import config, departments as D, llm_prompt, llm_server  # noqa: E402
+from app.evalmetrics import dept_metrics, errors, metrics  # noqa: E402
 from app.llm_core import Scorer, load_reference, read_rows  # noqa: E402
 
-NO_GUARD = {"critical": False, "reversal": False, "gate": False}
+NO_GUARD = {"critical": False, "reversal": False, "gate": False, "departments": False}
+DEPT_MODEL_ONLY = {"departments": False}      # подразделения только от модели, остальная защита включена
 
 
 def slim(rows, preds):
     return [{"id": r["id"], "true_relevant": r["relevant"], "true_impact": r["impact"], "relevant": x["relevant"], "impact": x["impact"],
-             "cats": x["cats"], "departments": x["departments"], "needs_review": x["needs_review"],
+             "cats": x["cats"], "departments": x["departments"], "departments_detail": x["departments_detail"], "needs_review": x["needs_review"],
              "rule": (x["details"]["rules"] or {}).get("applied"), "llm_status": x["llm"]["status"], "latency_ms": x["llm"]["latency_ms"],
              "cached": x["llm"]["cached"], "examples": [e["ref_id"] for e in x["examples"]]} for r, x in zip(rows, preds)]
 
@@ -53,21 +54,22 @@ def dev_sample(rows, n, seed=7):
 
 
 def run(test_rows, scorer, verbose=True, exclusions=None):
-    full, pure = [], []
+    full, pure, dep_only = [], [], []
     for i, r in enumerate(test_rows, 1):
         t0 = time.time()
         excl = (exclusions or {}).get(r["id"], ())
         examples = scorer.find_examples(r["title"], r["text"], exclude_ids=excl)
         assert all(e["ref"].get("split", "reference") == "reference" for e in examples)
         msgs = llm_prompt.build_messages(r["title"], r["text"], r["source"], r["date"], examples)
-        got = scorer.ask(msgs)
+        got = scorer.ask_full(msgs)
         full.append(scorer.finish(got, r["title"], r["text"], examples))
         pure.append(scorer.finish(got, r["title"], r["text"], examples, guard=NO_GUARD))
+        dep_only.append(scorer.finish(got, r["title"], r["text"], examples, guard=DEPT_MODEL_ONLY))
         if verbose:
             x = full[-1]
             print(f"[{i}/{len(test_rows)}] {r['id']} истина {r['impact']:+d}/{r['relevant']} → {x['impact']:+d}/{x['relevant']} "
                   f"{'(кэш)' if got['cached'] else f'{time.time() - t0:.0f} с'}  {r['title'][:60]}", flush=True)
-    return full, pure
+    return full, pure, dep_only
 
 
 def main():
@@ -88,8 +90,9 @@ def main():
         test = read_rows(config.path("test"))
     if a.limit:
         test = test[: a.limit]
-    full, pure = run(test, scorer, exclusions=excl)
+    full, pure, dep_only = run(test, scorer, exclusions=excl)
     m, mp = metrics(test, full), metrics(test, pure)
+    dm_full, dm_model = dept_metrics(test, full), dept_metrics(test, dep_only)
     lat = [x["llm"]["latency_ms"] for x in full if not x["llm"]["cached"]]
     c = config.load()["llm_core"]
     draft = all(r.get("labeled_by") == "claude_draft" for r in test)
@@ -99,6 +102,8 @@ def main():
            "prompt_version": c["prompt_version"], "test": {**m, "errors": errors(test, full)}, "no_rules": {**mp, "errors": errors(test, pure)},
            "big_event_abs_impact": config.load()["evaluate"]["big_event_abs_impact"], "reference_size": len(ref.rows),
            "mean_latency_s": (sum(lat) / len(lat) / 1000) if lat else None, "latency_n": len(lat),
+           "departments": {"model_plus_rules": dm_full, "model_only": dm_model, "retried_share": sum(1 for x in full if x["details"]["departments"]["retried"]) / len(full),
+                           "rule_added_share": sum(1 for x in full if x["details"]["departments"]["from_rules"]) / len(full)},
            "predictions": slim(test, full), "predictions_no_rules": slim(test, pure)}
     if a.dev:
         out["dev_note"] = out_note
@@ -116,6 +121,8 @@ def main():
     for k in keys:
         f = lambda v: "—" if v is None else (f"{v:.3f}" if isinstance(v, float) else str(v))
         print(f"{k:22} {f(base['test'][k]):>14} {f(m[k]):>14} {f(mp[k]):>14}")
+    print("\nПОДРАЗДЕЛЕНИЯ (micro): " + "; ".join(f"{k}: P {v['micro']['precision']:.3f} R {v['micro']['recall']:.3f} F1 {v['micro']['f1']:.3f} главное {v['main_match']:.3f}"
+          for k, v in (("модель+правила", dm_full), ("только модель", dm_model))))
     if lat:
         print(f"среднее время на новость: {sum(lat) / len(lat) / 1000:.1f} с (по {len(lat)} запросам к модели)")
     print("метрики сохранены ->", a.out)

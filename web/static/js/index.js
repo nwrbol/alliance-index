@@ -96,6 +96,21 @@ async function loadTop() {
   document.getElementById("top-events").innerHTML = r.items.length ? r.items.map(eventLine).join("") : '<p class="muted">Событий пока нет.</p>';
 }
 
+// «Кого касается сейчас»: службы по сумме |влияния| событий за 7 дней; топ-8, остальные по кнопке
+async function loadDepts() {
+  const r = await api("/api/departments/summary?days=7");
+  const box = document.getElementById("dept-now");
+  const active = r.items.filter(d => d.events > 0);
+  const row = d => `<a class="dept-row" href="/feed?dept=${encodeURIComponent(d.id)}"><span class="tag">${esc(d.name)}</span> <span class="muted small">событий: <b>${d.events}</b> · сумма |влияния|: <b>${d.impact_sum}</b></span></a>`;
+  if (!active.length) { box.innerHTML = '<p class="muted">За последние 7 дней событий, затрагивающих подразделения, нет.</p>'; return; }
+  const top = active.slice(0, 8), rest = active.slice(8);
+  box.innerHTML = `<div class="dept-list">${top.map(row).join("")}</div>` + (rest.length
+    ? `<div class="dept-list" id="dept-rest" hidden>${rest.map(row).join("")}</div><p><button type="button" class="btn ghost" id="dept-more">Показать остальные (${rest.length})</button></p>` : "");
+  const b = document.getElementById("dept-more");
+  if (b) b.addEventListener("click", () => { const x = document.getElementById("dept-rest"); x.hidden = !x.hidden; b.textContent = x.hidden ? `Показать остальные (${rest.length})` : "Скрыть"; });
+}
+
 loadIndex().catch(e => { document.getElementById("score").textContent = "ошибка"; console.error(e); });
 loadTiles().catch(console.error);
 loadTop().catch(console.error);
+loadDepts().catch(console.error);

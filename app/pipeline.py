@@ -21,11 +21,12 @@ def save_score(con, news_id: int, res: dict) -> None:
     con.execute(
         "INSERT INTO scores(news_id,relevant,impact,tone,cat_econ,cat_polit,cat_social,cat_tech,cat_nature,main_category,"
         "departments,explanation,confidence,needs_review,method,scored_at,details,llm_model,llm_build,llm_latency_ms,llm_raw,"
-        "prompt_version,llm_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "prompt_version,llm_status,departments_detail) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (news_id, f["relevant"], f["impact"], f["tone"], f["cat_econ"], f["cat_polit"], f["cat_social"], f["cat_tech"],
          f["cat_nature"], f["main_category"], f["departments"], f["explanation"], f["confidence"], f["needs_review"],
          f["method"], now_iso(), json.dumps(res["details"], ensure_ascii=False), llm.get("model"), llm.get("build"),
-         llm.get("latency_ms"), llm.get("raw"), llm.get("prompt_version"), llm.get("status")))
+         llm.get("latency_ms"), llm.get("raw"), llm.get("prompt_version"), llm.get("status"),
+         json.dumps(res.get("departments_detail", []), ensure_ascii=False)))
     con.execute("DELETE FROM prompt_examples WHERE news_id=?", (news_id,))
     con.executemany("INSERT INTO prompt_examples(news_id,ref_id,bm25_score,rank,source) VALUES(?,?,?,?,?)",
                     [(news_id, e["ref_id"], e["bm25"], e["rank"], e.get("source", "bm25")) for e in res.get("examples", [])])

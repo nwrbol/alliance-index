@@ -10,9 +10,9 @@ import threading
 
 from pydantic import BaseModel, ValidationError, field_validator
 
-from . import config, llm_prompt, modifiers, rules
+from . import config, departments, llm_prompt, modifiers, rules
 from .llm_client import MODEL_LOCK, Client, ModelBadOutput, ModelUnavailable
-from .llm_prompt import CAT_KEYS, DEPARTMENTS, EXPLANATION_MAX
+from .llm_prompt import CAT_KEYS, EXPLANATION_MAX
 from .reference import CAT_COLS, Reference, load_reference, read_rows
 
 CATS = ["econ", "polit", "social", "tech", "nature"]
@@ -28,7 +28,7 @@ class Answer(BaseModel):
     cat_social: int
     cat_tech: int
     cat_nature: int
-    departments: list[str] = []
+    departments: list[dict] = []          # [{id, reason}], главное первым
     status: str = "unknown"
     explanation: str = ""
 
@@ -63,11 +63,7 @@ class Answer(BaseModel):
     @field_validator("departments")
     @classmethod
     def _depts(cls, v):
-        seen = []
-        for d in v:                      # подразделения не из справочника отбрасываем, остальное оставляем
-            if d in DEPARTMENTS and d not in seen:
-                seen.append(d)
-        return seen
+        return departments.clean(v)       # неизвестные id и повторы отбрасываются, служба без обоснования — ошибка (повтор запроса)
 
     @field_validator("explanation")
     @classmethod
@@ -114,7 +110,7 @@ def tone_of(impact: int) -> str:
 
 def flat(res: dict) -> dict:
     """Плоская запись для CSV/БД: cat_* как отдельные поля."""
-    out = {k: v for k, v in res.items() if k not in ("cats", "details", "examples", "neighbors", "llm")}
+    out = {k: v for k, v in res.items() if k not in ("cats", "details", "examples", "neighbors", "llm", "departments_detail")}
     for c in CATS:
         out["cat_" + c] = res["cats"][c]
     return out
@@ -215,12 +211,31 @@ class Scorer:
             return {"text": out["text"], "answer": ans, "latency_ms": total, "cached": False, "attempts": attempt + 1}
         raise ModelBadOutput(f"ответ модели не прошёл проверку после {c['retries'] + 1} попыток: {last}")
 
+    def ask_full(self, messages: list[dict], use_cache: bool = True) -> dict:
+        """ask + один повторный запрос, если модель написала «касается», но не назвала ни одного подразделения."""
+        got = self.ask(messages, use_cache=use_cache)
+        a = got["answer"]
+        got["dept_retry"] = False
+        if a.relevant == 1 and not a.departments:
+            retry = messages + [{"role": "assistant", "content": got["text"]},
+                                {"role": "user", "content": "Ты не указал ни одного подразделения. Укажи хотя бы одно подразделение (id из списка) "
+                                                            "с обоснованием в поле departments. Ответь только JSON по той же схеме."}]
+            got["dept_retry"] = True
+            try:
+                got2 = self.ask(retry, use_cache=use_cache)
+            except ModelBadOutput:
+                got2 = None
+            if got2 and got2["answer"].departments:
+                a.departments = got2["answer"].departments
+                got["latency_ms"] += got2["latency_ms"]
+        return got
+
     # ---- основной вход
     def score(self, title: str, text: str = "", source: str = "", url: str = "", date: str | None = None, extra_sources: int = 0,
               exclude_urls=(), exclude_ids=(), overrides: dict | None = None, use_cache: bool = True, guard: dict | None = None) -> dict:
         examples = self.find_examples(title, text, exclude_ids=exclude_ids, exclude_urls=exclude_urls)
         messages = llm_prompt.build_messages(title, text, source, date or "", examples)
-        got = self.ask(messages, use_cache=use_cache)
+        got = self.ask_full(messages, use_cache=use_cache)
         return self.finish(got, title, text, examples, guard=guard)
 
     def finish(self, got: dict, title: str, text: str, examples: list[dict], guard: dict | None = None) -> dict:
@@ -231,7 +246,8 @@ class Scorer:
         K = c["consistency"]
         reasons: list[str] = []
         cats = {k: getattr(a, "cat_" + k) for k in CATS}
-        relevant, impact, depts = a.relevant, a.impact, list(a.departments)
+        relevant, impact = a.relevant, a.impact
+        dept_items = list(a.departments)
         expl = a.explanation
         info = rules.analyze(title, text)
         applied = None
@@ -248,7 +264,6 @@ class Scorer:
             cats = {k: max(cats[k], int(R["default_cats"][k])) for k in CATS}
             top = max(cats, key=lambda k: (cats[k], config.load()["index"]["categories"][k]["half_life_days"]))
             cats[top] = max(cats[top], abs(impact) - K["max_impact_over_category"])
-            depts = depts or list(R["departments"])
             applied = "critical"
             note = f"маркеры критического события ({rules.event_phrase(info)}) противоречат ответу модели"
         elif G["reversal"] and relevant == 1 and rules.reversal_applies(info) and impact <= 0 and a.status != "cancelled":
@@ -259,7 +274,7 @@ class Scorer:
             gate = info["gate"]
             if gate["cap"] == 0:
                 relevant, impact, applied = 0, 0, "gate"
-                cats, depts = {k: 0 for k in CATS}, []
+                cats = {k: 0 for k in CATS}
             elif abs(impact) > gate["cap"]:
                 impact, applied = int(math.copysign(gate["cap"], impact)), "gate"
             if applied:
@@ -270,7 +285,7 @@ class Scorer:
 
         # --- согласованность
         if relevant == 0:
-            impact, cats, depts = 0, {k: 0 for k in CATS}, []
+            impact, cats = 0, {k: 0 for k in CATS}
             expl = expl or "Не касается компании."
         else:
             maxcat = max(cats.values())
@@ -282,6 +297,20 @@ class Scorer:
                 reasons.append("модель отметила «касается», но все оценки нулевые")
             if a.status in ("discussed", "planned") and abs(impact) >= K["review_status_abs_impact"] and not applied:
                 reasons.append(f"событие только {'обсуждается' if a.status == 'discussed' else 'планируется'}, но |влияние| {abs(impact)}")
+        # --- подразделения: ответ модели + правила-связки; relevant = 0 → пусто
+        detail, from_rules = [], []
+        if relevant:
+            hits = departments.rule_hits(title, text, info) if G.get("departments", True) else []
+            detail = departments.merge(dept_items, hits)
+            from_rules = [d["id"] for d in detail if d["source"] == "rule"]
+            if not dept_items:
+                reasons.append("модель не назвала подразделений" + (" даже после повторного запроса" if got.get("dept_retry") else "")
+                               + ("; взяты по правилам" if detail else ""))
+            if not detail:     # ни модели, ни правил: запасной сигнал — ключевые слова справочника
+                kw = departments.keyword_hits(title, text)[:1]
+                detail = departments.finalize([{"id": i, "reason": "подразделение определено по ключевым словам справочника", "source": "rule"} for i in kw])
+                if not detail:
+                    reasons.append("подразделения не определены")
         needs_review = bool(reasons)
 
         # --- уверенность: согласие примеров из эталона с ответом модели
@@ -297,10 +326,11 @@ class Scorer:
                "is_gold_price_news": modifiers.is_gold_price_news(title, text),
                "rules": {"critical": info["critical"], "reversal": info["reversal"], "anchors": info["anchors"], "gate": info["gate"],
                          "applied": applied},
+               "departments": {"retried": bool(got.get("dept_retry")), "from_rules": from_rules, "model": [d["id"] for d in dept_items]},
                "model_answer": {"relevant": a.relevant, "impact": a.impact, "cats": {k: getattr(a, "cat_" + k) for k in CATS}}}
         return {
             "relevant": relevant, "impact": impact, "tone": tone_of(impact), "cats": cats, "main_category": mc,
-            "departments": DEPT_SEP.join(depts), "explanation": expl, "confidence": conf, "needs_review": int(needs_review),
+            "departments": departments.legacy(detail), "departments_detail": detail, "explanation": expl, "confidence": conf, "needs_review": int(needs_review),
             "method": "llm", "details": det,
             "examples": [{"ref_id": e["ref"]["id"], "bm25": e["bm25"], "rank": i + 1, "source": e["source"], "title": e["ref"]["title"],
                           "impact": e["ref"]["impact"], "relevant": e["ref"]["relevant"], "url": e["ref"]["url"], "date": e["ref"]["date"],

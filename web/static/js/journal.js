@@ -52,13 +52,19 @@ const impactBadge = i => i.impact == null ? '<span class="muted">—</span>' : `
 const catCell = i => i.main_category_label ? `${esc(i.main_category_label)} · <b>${i.main_category_score}</b>` : '<span class="muted">—</span>';
 const toneCell = i => i.tone_label ? `<span class="${i.tone === "positive" ? "pos" : i.tone === "negative" ? "neg" : "zero"}">${esc(i.tone_label)}</span>` : '<span class="muted">—</span>';
 
+// Столбец «Подразделения»: главное + «ещё N»
+function deptCell(i) {
+  const d = i.departments || [];
+  return d.length ? `<span class="tag" title="${esc(d[0].reason || "")}">${esc(d[0].name)}</span>${d.length > 1 ? ` <span class="muted small" title="${esc(d.slice(1).map(x => x.name).join("; "))}">ещё ${d.length - 1}</span>` : ""}` : '<span class="muted">—</span>';
+}
+
 function itemRow(i) {
   return `<tr class="jrow" data-id="${i.id}" tabindex="0">
     <td>${esc(fmtPub(i.published_at))}${i.date_is_collected ? '<div class="note">дата сбора</div>' : ""}</td>
     <td>${esc(i.group)}</td>
     <td>${link(i.url, i.source_name)} <span class="muted">↗</span></td>
     <td>${esc(i.title || "(без заголовка)")}${i.needs_review ? ' <span class="chip review">проверить</span>' : ""}${i.critical_pending ? ' <span class="chip critical">критично, ожидает оценки модели</span>' : ""}</td>
-    <td>${catCell(i)}</td><td>${impactBadge(i)}</td><td>${toneCell(i)}</td><td>${st(i.status)}</td></tr>`;
+    <td>${catCell(i)}</td><td>${deptCell(i)}</td><td>${impactBadge(i)}</td><td>${toneCell(i)}</td><td>${st(i.status)}</td></tr>`;
 }
 
 function sortHead(key, label) {
@@ -76,7 +82,7 @@ async function loadItems(page) {
   document.getElementById("items-count").textContent = `Найдено материалов: ${r.total}`;
   const demoEmpty = APP.mode === "demo" ? "Демо-режим: живой сбор выключен, спарсенных материалов нет. Запустите сайт с флагом --mode live." : "Материалов по этим фильтрам нет.";
   document.getElementById("items-box").innerHTML = r.items.length
-    ? `<table class="jt"><tr>${sortHead("date", "Дата публикации")}<th>Группа</th><th>Источник</th><th>Заголовок</th><th>Категория</th>${sortHead("impact", "Влияние")}<th>Тон</th><th>Статус</th></tr>${r.items.map(itemRow).join("")}</table>`
+    ? `<table class="jt"><tr>${sortHead("date", "Дата публикации")}<th>Группа</th><th>Источник</th><th>Заголовок</th><th>Категория</th><th>Подразделения</th>${sortHead("impact", "Влияние")}<th>Тон</th><th>Статус</th></tr>${r.items.map(itemRow).join("")}</table>`
     : `<p class="muted">${demoEmpty}</p>`;
   document.querySelectorAll("#items-box th.sortable").forEach(th => th.addEventListener("click", () => {
     const k = th.dataset.sort;
@@ -101,7 +107,7 @@ async function toggleRow(tr) {
   tr.classList.add("open");
   const d = document.createElement("tr");
   d.className = "jdetail";
-  d.innerHTML = '<td colspan="8"><div class="jpanel"><p class="muted">Загрузка…</p></div></td>';
+  d.innerHTML = '<td colspan="9"><div class="jpanel"><p class="muted">Загрузка…</p></div></td>';
   tr.after(d);
   try {
     const it = await api("/api/journal/items/" + id);
@@ -118,14 +124,13 @@ function jcats(sc) {
 }
 
 function scoreBlocks(it, sc, fromOriginal) {
-  const deps = sc.departments.length ? sc.departments.map(d => `<span class="tag">${esc(d)}</span>`).join("") : '<span class="muted small">не определены</span>';
   const noRel = !sc.relevant;
   return `<div class="jblock"><h3>Оценка${fromOriginal ? " (исходной новости)" : ""}</h3>
       <p>Касается компании: <b>${sc.relevant ? "да" : "нет"}</b> · тон: <b class="${sc.tone === "positive" ? "pos" : sc.tone === "negative" ? "neg" : "zero"}">${esc(sc.tone_label)}</b></p>
       <div class="jbig ${signClass(sc.impact)}">${signed(sc.impact)}</div><div class="muted small">влияние на компанию, −5…+5</div>
       ${noRel ? '<p class="small muted">Оценка 0 по всем пунктам: новость не касается компании.</p>' : ""}
       ${jcats(sc)}
-      <div class="tags">${deps}</div>
+      ${noRel ? "" : deptBlock(sc.departments_detail)}
       <p>${esc(sc.explanation)}</p></div>
     <div class="jblock"><h3>Как получена оценка</h3>
       <p class="small"><b>${esc(sc.model_label)}</b> · метод: ${esc(sc.method)} · уверенность: <b>${esc(sc.confidence)}</b>${sc.needs_review ? ' <span class="chip review">требует проверки</span>' : ""}</p>

@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS scores(
   main_category TEXT, departments TEXT, explanation TEXT,
   confidence TEXT, needs_review INTEGER, method TEXT, scored_at TEXT,
   details TEXT,                      -- JSON: статус, согласие примеров, сработавшие правила, ответ модели до правил
-  llm_model TEXT, llm_build TEXT, llm_latency_ms INTEGER, llm_raw TEXT, prompt_version TEXT, llm_status TEXT
+  llm_model TEXT, llm_build TEXT, llm_latency_ms INTEGER, llm_raw TEXT, prompt_version TEXT, llm_status TEXT,
+  departments_detail TEXT           -- JSON: [{id, name, reason, source: llm|rule, rank}]
 );
 -- примеры из эталона, которые видела модель (подбор BM25)
 CREATE TABLE IF NOT EXISTS prompt_examples(news_id INTEGER, ref_id TEXT, bm25_score REAL, rank INTEGER, source TEXT);
@@ -98,7 +99,7 @@ def migrate(con) -> None:
             if col == "score_status":   # всё, что уже оценено прежней системой, остаётся оценённым
                 con.execute("UPDATE news SET score_status='scored' WHERE id IN (SELECT news_id FROM scores)")
     for col, ddl in (("llm_model", "TEXT"), ("llm_build", "TEXT"), ("llm_latency_ms", "INTEGER"), ("llm_raw", "TEXT"),
-                     ("prompt_version", "TEXT"), ("llm_status", "TEXT")):
+                     ("prompt_version", "TEXT"), ("llm_status", "TEXT"), ("departments_detail", "TEXT")):
         if col not in score_cols:
             con.execute(f"ALTER TABLE scores ADD COLUMN {col} {ddl}")
     if "vec" in news_cols:   # векторы прежней модели больше не нужны

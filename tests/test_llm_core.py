@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from app import config, dedup, llm_prompt, prefilter, rules
+from app import config, dedup, departments, llm_prompt, prefilter, rules
 from app.llm_client import Client, ModelBadOutput, ModelUnavailable
 from app.llm_core import load_reference, read_rows, validate_answer
 from app.retrieval import Retriever
@@ -19,7 +19,7 @@ def test_valid_answer_gives_score(monkeypatch):
     sc = make_scorer(FakeClient(answer()), monkeypatch=monkeypatch)
     r = sc.score("Перевал Тоо-Ашуу закрыт из-за схода лавины", "Движение остановлено.", "24.kg", "https://24.kg/x", "2026-12-01")
     assert r["relevant"] == 1 and r["impact"] == -3 and r["tone"] == "negative" and r["method"] == "llm"
-    assert r["cats"]["tech"] == 3 and r["main_category"] == "tech" and r["departments"] == "Закупки и логистика"
+    assert r["cats"]["tech"] == 3 and r["main_category"] == "tech" and r["departments"].startswith(departments.name("logistics"))
     assert r["llm"]["model"] == config.load()["llm_core"]["model_name"] and r["llm"]["build"] and r["llm"]["latency_ms"] == 7
     assert json.loads(r["llm"]["raw"])["impact"] == -3 and r["llm"]["prompt_version"]
     assert r["examples"] and r["examples"][0]["ref_id"] == "r1"          # BM25 нашёл похожий пример из эталона
@@ -31,8 +31,8 @@ def test_prompt_contains_system_rules_examples_and_news(monkeypatch):
     make_scorer(cl, monkeypatch=monkeypatch).score("Перевал Тоо-Ашуу закрыт", "Лавина.", "24.kg", "", "2026-12-01")
     msgs = cl.calls[0]
     assert msgs[0]["role"] == "system" and "Альянс Алтын" in msgs[0]["content"] and "Приложение" not in msgs[0]["content"]
-    for d in llm_prompt.DEPARTMENTS:
-        assert d in msgs[0]["content"]                                   # все 18 подразделений
+    for d in departments.all_departments():
+        assert f"- {d['id']} — {d['name']}: {d['description']}" in msgs[0]["content"]       # все 18 подразделений из справочника
     assert "Пример 1" in msgs[1]["content"] and "Перевал Тоо-Ашуу закрыт из-за лавины" in msgs[1]["content"]
     assert "Оценка команды" in msgs[1]["content"] and "Заголовок: Перевал Тоо-Ашуу закрыт" in msgs[1]["content"]
 
@@ -47,8 +47,13 @@ def test_request_uses_json_schema_and_no_thinking():
     cl = Client(transport=httpx.MockTransport(handler))
     out = cl.chat([{"role": "user", "content": "x"}])
     assert json.loads(out["text"])["impact"] == -3
-    rf = seen["response_format"]
-    assert rf["type"] == "json_schema" and rf["json_schema"]["schema"]["properties"]["departments"]["items"]["enum"] == llm_prompt.DEPARTMENTS
+    assert "response_format" not in seen and "grammar" in seen            # основная схема идёт компактной грамматикой (JSON без отступов)
+    g = seen["grammar"]
+    for dep_id in departments.ids():
+        assert f'"\\"{dep_id}\\""' in g                                   # enum id из справочника
+    assert '"\\"id\\":"' in g and '"\\"reason\\":"' in g and "{0,3}" in g      # объекты {id, reason}, не больше 4 служб
+    sch = llm_prompt.SCHEMA["properties"]["departments"]
+    assert sch["items"]["properties"]["id"]["enum"] == departments.ids() and sch["maxItems"] == 4 and sch["items"]["required"] == ["id", "reason"]
     assert seen["chat_template_kwargs"] == {"enable_thinking": False} and seen["temperature"] == 0 and seen["seed"] == config.load()["llm_core"]["seed"]
 
 
@@ -89,16 +94,10 @@ def test_connection_refused_is_unavailable_with_real_client():
 
 # ---------------------------------------------------------------- согласованность
 def test_irrelevant_with_nonzero_fields_is_zeroed(monkeypatch):
-    bad = answer(relevant=0, impact=-4, cats=(3, 0, 0, 4, 0), departments=("Рудник",), explanation="Спорт.")
+    bad = answer(relevant=0, impact=-4, cats=(3, 0, 0, 4, 0), departments=("mine",), explanation="Спорт.")
     r = make_scorer(FakeClient(bad), monkeypatch=monkeypatch).score("Футбольный матч", "", "", "", "2026-12-01")
     assert r["relevant"] == 0 and r["impact"] == 0 and r["tone"] == "neutral" and all(v == 0 for v in r["cats"].values())
-    assert r["departments"] == "" and r["main_category"] == ""
-
-
-def test_department_not_in_directory_is_dropped(monkeypatch):
-    a = answer(departments=("Рудник", "Отдел несуществующих дел", "Рудник", "GR и PR"))
-    r = make_scorer(FakeClient(a), monkeypatch=monkeypatch).score("Перевал закрыт", "", "", "", "2026-12-01")
-    assert r["departments"].split(";") == ["Рудник", "GR и PR"]
+    assert r["departments"] == "" and r["departments_detail"] == [] and r["main_category"] == ""
 
 
 def test_impact_above_max_category_plus_one_needs_review(monkeypatch):
@@ -138,9 +137,9 @@ def test_critical_marker_overrides_model_saying_not_relevant_when_company_named(
 
 
 def test_critical_marker_agreeing_model_is_not_overridden(monkeypatch):
-    sc = make_scorer(FakeClient(answer(impact=-5, cats=(3, 0, 3, 3, 0), departments=("Служба безопасности",))), monkeypatch=monkeypatch)
+    sc = make_scorer(FakeClient(answer(impact=-5, cats=(3, 0, 3, 3, 0), departments=("security",))), monkeypatch=monkeypatch)
     r = sc.score("Неизвестные подожгли здание рудника «Джеруй»", "", "24.kg", "", "2026-12-01")
-    assert r["impact"] == -5 and r["details"]["rules"]["applied"] is None and r["departments"] == "Служба безопасности"
+    assert r["impact"] == -5 and r["details"]["rules"]["applied"] is None and r["departments"].startswith(departments.name("security"))
 
 
 def test_other_company_fire_is_not_forced_critical(monkeypatch):

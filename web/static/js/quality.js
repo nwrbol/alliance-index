@@ -21,6 +21,19 @@
       ${rows.map(([l, k, f]) => `<tr><td>${l}</td><td>${f(b.test[k])}</td><td><b>${f(t[k])}</b></td><td>${nr ? f(nr[k]) : "—"}</td></tr>`).join("")}
       <tr><td>Среднее время на новость</td><td>доли секунды</td><td colspan="2">${m.mean_latency_s == null ? "—" : f2(m.mean_latency_s) + " с (на процессоре)"}</td></tr></table>
       <p class="small muted">«Чистая модель» — те же ответы Qwen без защиты маркерами критических событий и разворота (rules). Маркеры подбирались по описанию погрома Джеруя, а он есть в тесте, поэтому цифра «с правилами» не является чистой проверкой на новых данных.</p></section>` : "";
+  // Подразделения: было (список названий без обоснований) → стало (с обоснованиями, правилами-связками)
+  const dd = m.departments, d0 = m.departments_before;
+  const f = (x, k) => (x ? Number(x[k]).toFixed(2) : "—");
+  const deptTable = dd && d0 ? `<section class="card" style="margin-top:var(--space-4)"><h2>Подразделения: было → стало</h2>
+      <table><tr><th>Подразделение</th><th>В тесте</th><th>Было P / R / F1</th><th>Стало P / R / F1 (модель + правила)</th><th>Только модель F1</th></tr>
+      <tr><td><b>Все службы (micro)</b></td><td>${dd.model_plus_rules.true}</td><td>${f(d0.test.micro, "precision")} / ${f(d0.test.micro, "recall")} / <b>${f(d0.test.micro, "f1")}</b></td>
+        <td>${f(dd.model_plus_rules.micro, "precision")} / ${f(dd.model_plus_rules.micro, "recall")} / <b>${f(dd.model_plus_rules.micro, "f1")}</b></td><td>${f(dd.model_only.micro, "f1")}</td></tr>
+      <tr><td>Главное подразделение совпало с разметкой</td><td>${dd.model_plus_rules.n_with_departments}</td><td>${pct(d0.test.main_match)}</td><td><b>${pct(dd.model_plus_rules.main_match)}</b></td><td>${pct(dd.model_only.main_match)}</td></tr>
+      ${Object.entries(dd.model_plus_rules.per_department).filter(([k, v]) => v.true > 0 || v.pred > 0).sort((a, b) => b[1].true - a[1].true).map(([k, v]) => {
+        const b = d0.test.per_department[k], o = dd.model_only.per_department[k];
+        return `<tr><td>${esc(v.name)}</td><td>${v.true}</td><td>${f(b, "precision")} / ${f(b, "recall")} / ${f(b, "f1")}</td><td>${f(v, "precision")} / ${f(v, "recall")} / ${f(v, "f1")}</td><td>${f(o, "f1")}</td></tr>`;
+      }).join("")}</table>
+      <p class="small muted">Правила-связки добавили службу в ${pct(dd.rule_added_share)} новостей; повторный запрос из-за пустого списка — в ${pct(dd.retried_share)}. «Было» — предыдущая версия подсказки (список названий без обоснований).</p></section>` : "";
   box.innerHTML = warn + `
     <div class="grid tiles">
       <div class="card tile"><div class="label">Recall крупных событий (|влияние| ≥ ${m.big_event_abs_impact})</div><div class="value">${pct(t.recall_big)}</div><div class="small muted">главная метрика</div></div>
@@ -29,7 +42,7 @@
       <div class="card tile"><div class="label">Точность тона</div><div class="value">${pct(t.tone_accuracy)}</div></div>
       <div class="card tile"><div class="label">MAE влияния</div><div class="value">${f2(t.mae_impact)}</div></div>
       <div class="card tile"><div class="label">Доля «требует проверки»</div><div class="value">${pct(t.needs_review_share)}</div></div>
-    </div>${cmp}
+    </div>${cmp}${deptTable}
     <div class="grid even" style="margin-top:var(--space-4)">
       <section class="card"><h2>Матрица ошибок: «касается»</h2>
         <table><tr><th></th><th>предсказано: да</th><th>предсказано: нет</th></tr>

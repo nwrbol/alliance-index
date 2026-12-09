@@ -272,3 +272,8 @@ details summary { cursor: pointer; font-size: var(--font-size-caption); font-wei
 .st.model_error { background: var(--color-risk); color: var(--color-primary-contrast); border-color: transparent; }
 .chip.critical { background: var(--zone-bad); }
 .pending-box { border-left: 4px solid var(--zone-bad); margin-bottom: var(--space-4); }
+
+/* «Кого касается сейчас» */
+.dept-list { display: grid; gap: var(--space-2); }
+.dept-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border); color: var(--color-text); text-decoration: none; }
+.dept-row:hover .tag { background: var(--color-warning-soft); }

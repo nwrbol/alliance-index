@@ -5,7 +5,16 @@ import time
 import httpx
 
 from . import config
-from .llm_prompt import SCHEMA
+from .llm_prompt import SCHEMA, to_grammar
+
+
+_G = {}
+
+
+def _grammar() -> str:
+    if "g" not in _G:
+        _G["g"] = to_grammar()
+    return _G["g"]
 
 
 class ModelUnavailable(Exception):
@@ -38,12 +47,16 @@ class Client:
     # ---- запрос
     def payload(self, messages: list[dict], schema: dict | None = None, max_tokens: int | None = None, seed_offset: int = 0) -> dict:
         c = self.cfg
-        return {
+        payload = {
             "model": c["model_name"], "messages": messages, "temperature": c["temperature"], "top_p": c["top_p"], "seed": c["seed"] + seed_offset,
             "max_tokens": max_tokens or c["max_tokens"], "stream": False, "cache_prompt": True,
-            "response_format": {"type": "json_schema", "json_schema": {"name": "news_score", "strict": True, "schema": schema or SCHEMA}},
             "chat_template_kwargs": {"enable_thinking": False},
         }
+        if schema is None:   # основная схема ответа — компактная грамматика (JSON без отступов, меньше токенов); чужая схема — через response_format
+            payload_extra = {"grammar": _grammar()}
+        else:
+            payload_extra = {"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "strict": True, "schema": schema}}}
+        return {**payload, **payload_extra}
 
     def chat(self, messages: list[dict], schema: dict | None = None, max_tokens: int | None = None, seed_offset: int = 0) -> dict:
         """Один запрос. Возвращает {text, latency_ms, usage, timings}. ModelUnavailable — если сервер не ответил."""
