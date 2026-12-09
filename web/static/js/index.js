@@ -6,6 +6,7 @@ function eventLine(e) {
 }
 
 async function loadIndex() {
+  if (!document.getElementById("score")) return;   // в этой роли панели индекса на странице нет
   const d = await api("/api/index?days=30");
   document.getElementById("asof").textContent = "на " + d.as_of;
   const sc = document.getElementById("score");
@@ -17,6 +18,12 @@ async function loadIndex() {
   const dl = document.getElementById("delta");
   dl.textContent = (d.delta_day >= 0 ? "▲ " : "▼ ") + signed(d.delta_day, 2) + " за сутки";
   dl.className = "delta small " + (d.delta_day >= 0 ? "up" : "down");
+  const d7 = document.getElementById("delta7");   // изменение за 7 дней — из той же истории индекса, без новых расчётов
+  if (d7 && d.history.length > 7) {
+    const diff = d.current - d.history[d.history.length - 8].value;
+    d7.textContent = (diff >= 0 ? "▲ " : "▼ ") + signed(diff, 2) + " за 7 дней";
+    d7.className = "delta small " + (diff >= 0 ? "up" : "down");
+  }
   document.getElementById("why").innerHTML = d.why.length ? d.why.map(w =>
     `<li><span>${esc(w.label)}</span><b class="${signClass(w.value)}">${signed(w.value, 2)}</b></li>`).join("") : '<li class="muted">Нет значимых вкладов</li>';
 
@@ -51,16 +58,18 @@ async function loadIndex() {
 async function showDay(day) {
   const box = document.getElementById("day-events");
   box.innerHTML = '<span class="muted">Загрузка…</span>';
-  const r = await api(`/api/events?from=${day}&to=${day}&limit=20`);
+  const r = await api(`/api/events?from=${day}&to=${day}&limit=20&role=${encodeURIComponent(APP.role)}`);
   box.innerHTML = `<h3>События ${esc(day)}</h3>` + (r.items.length ? r.items.map(eventLine).join("") : '<p class="muted">В этот день значимых событий нет.</p>');
   loadContrib(day);
 }
 
 async function loadContrib(ts) {
   const c = await api("/api/contributions" + (ts ? "?date=" + encodeURIComponent(ts) : ""));
+  const sumEl = document.getElementById("contrib-sum");
+  if (sumEl) sumEl.textContent = `на ${String(c.ts).slice(0, 10)}: сумма вкладов = ${signed(c.sum, 2)}`;
+  if (!document.getElementById("chart-contrib")) return;   // у руководства вклады показаны списком (roles.js), у аналитика — таблицей
   const items = c.items.filter(i => Math.abs(i.value) > 0.005).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 10);
   items.sort((a, b) => b.value - a.value);
-  document.getElementById("contrib-sum").textContent = `на ${String(c.ts).slice(0, 10)}: сумма вкладов = ${signed(c.sum, 2)}`;
   if (chartContrib) chartContrib.destroy();
   chartContrib = new Chart(document.getElementById("chart-contrib"), {
     type: "bar",
@@ -82,6 +91,7 @@ function tileSource(i) {
 }
 
 async function loadTiles() {
+  if (!document.getElementById("tiles")) return;
   const d = await api("/api/indicators");
   document.getElementById("tiles").innerHTML = d.items.map(i => `
     <div class="card tile"><div class="label">${esc(i.label)}${i.is_demo ? ' <span class="chip demo">демо</span>' : ""}</div>
@@ -92,14 +102,16 @@ async function loadTiles() {
 }
 
 async function loadTop() {
+  if (!document.getElementById("top-events")) return;
   const r = await api("/api/events?limit=5");
   document.getElementById("top-events").innerHTML = r.items.length ? r.items.map(eventLine).join("") : '<p class="muted">Событий пока нет.</p>';
 }
 
 // «Кого касается сейчас»: службы по сумме |влияния| событий за 7 дней; топ-8, остальные по кнопке
 async function loadDepts() {
-  const r = await api("/api/departments/summary?days=7");
   const box = document.getElementById("dept-now");
+  if (!box) return;
+  const r = await api("/api/departments/summary?days=7");
   const active = r.items.filter(d => d.events > 0);
   const row = d => `<a class="dept-row" href="/feed?dept=${encodeURIComponent(d.id)}"><span class="tag">${esc(d.name)}</span> <span class="muted small">событий: <b>${d.events}</b> · сумма |влияния|: <b>${d.impact_sum}</b></span></a>`;
   if (!active.length) { box.innerHTML = '<p class="muted">За последние 7 дней событий, затрагивающих подразделения, нет.</p>'; return; }
@@ -110,7 +122,7 @@ async function loadDepts() {
   if (b) b.addEventListener("click", () => { const x = document.getElementById("dept-rest"); x.hidden = !x.hidden; b.textContent = x.hidden ? `Показать остальные (${rest.length})` : "Скрыть"; });
 }
 
-loadIndex().catch(e => { document.getElementById("score").textContent = "ошибка"; console.error(e); });
+loadIndex().catch(e => { const s = document.getElementById("score"); if (s) s.textContent = "ошибка"; console.error(e); });
 loadTiles().catch(console.error);
 loadTop().catch(console.error);
 loadDepts().catch(console.error);

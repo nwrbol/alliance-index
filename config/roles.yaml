@@ -1,0 +1,84 @@
+# Роли сотрудников: меняют ТОЛЬКО подачу (порядок новостей, фильтр по умолчанию, блоки главной, что видно в карточке сразу).
+# Оценки (уровень 1), индекс (уровень 2), показатели, база и журнал от роли не зависят. Приоритет считается на лету и в базу не пишется.
+# Все веса, наборы служб и тексты — здесь. Подразделения — только id из data/departments.yaml (при загрузке проверяются).
+# Значения подобраны на демо-данных так, чтобы выполнялись проверки из tests/test_roles.py; почему так — в README, раздел «Роли».
+default_role: management
+
+# priority = |impact| × K_cat × K_dept × K_crit × K_sign × 0.5^(возраст_дней / half_life_days)
+#   K_cat  = 1 + Σ(w_c × cat_c) / (5 × Σ w_c)       — от 1 до 2: насколько новость в «контуре» роли
+#   K_dept = dept_main_bonus, если главная служба новости входит в службы роли; dept_bonus, если входит любая другая; иначе 1
+#   K_crit = critical_factor для критического события (поджог, захват, пострадавшие, остановка работ — маркеры rules); иначе 1
+#   K_sign = positive_factor, если impact > 0
+roles:
+  management:
+    name: "Руководство"
+    departments: [management, gr_pr, finance, security, hse, zif, mine]
+    category_weights: {econ: 1.0, polit: 1.0, social: 0.8, tech: 0.8, nature: 0.6}
+    half_life_days: 3
+    positive_factor: 1.0
+    feed_window_days: 30
+    default_filter:
+      relevant_only: true
+      min_abs_impact: 0
+
+  analyst:
+    name: "Аналитик"
+    departments: [finance, gr_pr, logistics, management, energy]
+    category_weights: {econ: 1.5, polit: 1.3, social: 0.5, tech: 0.5, nature: 0.3}
+    half_life_days: 7
+    positive_factor: 1.0
+    feed_window_days: 30
+    default_filter:
+      relevant_only: true
+      any_of:                       # новость в ленте, если выполнено хотя бы одно
+        - {cat_econ_min: 2}
+        - {cat_polit_min: 2}
+        - {departments_any: [finance, gr_pr, logistics]}
+
+  worker:
+    name: "Вахта"
+    departments: [camp, hse, medical, security, logistics, mine, zif, energy, geotech]
+    category_weights: {econ: 0.2, polit: 0.2, social: 0.8, tech: 1.5, nature: 1.5}
+    half_life_days: 1.5
+    positive_factor: 0.5            # хорошие новости ниже предупреждений
+    feed_window_days: 7
+    default_filter:
+      relevant_only: true
+      any_of:
+        - {departments_any: [camp, hse, medical, security, logistics, energy, geotech]}
+        - {cat_nature_min: 2}
+        - {cat_tech_min: 2}
+
+critical_factor: 1.5                # критическое событие — выше для всех ролей
+dept_bonus: 1.5                     # затронута служба роли
+dept_main_bonus: 1.7                # затронута служба роли, и она главная у новости
+
+# Руководство: блок «Требует внимания»
+attention:
+  days: 7
+  max_impact: -3                    # impact ≤ −3 или критическое событие
+  limit: 5
+
+# Вахта: статусы. Опасно — impact ≤ danger_impact или критическое событие; Внимание — danger_impact < impact ≤ warning_impact;
+# Хорошая новость — impact ≥ good_impact; всё остальное — Спокойно.
+worker_status:
+  danger_impact: -3
+  warning_impact: -1
+  good_impact: 1
+  labels: {danger: "Опасно", warning: "Внимание", calm: "Спокойно", good: "Хорошая новость"}
+worker_window_hours: 48             # окно плиток «Обстановка» и предупреждения
+# Темы плиток «Обстановка» — через службы и категории (новость относится к теме, если затронута любая из служб ИЛИ выполнено cat_*_min)
+worker_topics:
+  - {id: road,   name: "Дорога и перевалы",      departments: [logistics, camp]}
+  - {id: nature, name: "Погода и стихия",        departments: [geotech], cat_nature_min: 2}
+  - {id: power,  name: "Свет и связь",           departments: [energy, it]}
+  - {id: health, name: "Здоровье",               departments: [medical]}
+  - {id: safety, name: "Безопасность на участке", departments: [security, hse]}
+
+# Статичные тексты (ничего не генерируется моделью)
+texts:
+  worker_disclaimer: "Сводка собрана из публикаций СМИ и может отставать от событий. Указания мастера, диспетчера и службы охраны труда важнее."
+  worker_calm_topic: "Спокойно"
+  worker_no_warning: ""
+  attention_empty: "Критических событий за неделю нет"
+  weather_title: "Погода у рудника"

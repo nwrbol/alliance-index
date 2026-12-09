@@ -8,7 +8,7 @@
   <link rel="preload" href="/static/fonts/Onest-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/main.css">
-  <script>window.APP = {{ {"mode": mode, "asOf": as_of, "marker": marker, "markerMid": marker_mid, "catLabels": cat_labels} | tojson }};</script>
+  <script>window.APP = {{ {"mode": mode, "asOf": as_of, "marker": marker, "markerMid": marker_mid, "catLabels": cat_labels, "role": role, "indexWeights": index_weights, "workerLabels": worker_labels} | tojson }};</script>
 </head>
 <body>
   <header class="topbar"><div class="inner">
@@ -21,6 +21,11 @@
       <a href="/quality" class="{{ 'active' if active=='quality' }}">Качество</a>
       <a href="/settings" class="{{ 'active' if active=='settings' }}">Настройки</a>
     </nav>
+    {% if role_switch %}
+    <form method="get" class="tabs role-switch" id="role-switch" aria-label="Роль">
+      {% for r in roles %}<button type="submit" name="role" value="{{ r.id }}" class="{{ 'active' if r.id == role }}"{% if r.id == role %} aria-current="true"{% endif %}>{{ r.name }}</button>{% endfor %}
+    </form>
+    {% endif %}
   </div></header>
   {% if mode == 'demo' %}<div class="banner">ДЕМО-РЕЖИМ: показаны реальные новости 2020–2021 гг. из собранного набора, показатели — синтетические. «Сегодня» = {{ as_of }}.</div>{% endif %}
   <div class="banner warn-banner" id="offline-banner" hidden></div>

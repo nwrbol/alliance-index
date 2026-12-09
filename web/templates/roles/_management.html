@@ -1,0 +1,36 @@
+<div class="role-block role-management">
+<div class="grid hero">
+  <section class="card" id="hero">
+    <h2>Индекс компании <span class="muted small" id="asof"></span></h2>
+    <div class="score" id="score">…</div>
+    <p><span class="chip neutral" id="zone">…</span> <span id="delta" class="delta small"></span> <span id="delta7" class="delta small"></span></p>
+    <h3>Почему</h3>
+    <ul class="why" id="why"></ul>
+  </section>
+  <section class="card">
+    <h2>Индекс за 30 дней <span class="muted small">клик по точке — события дня</span></h2>
+    <div class="chart-box"><canvas id="chart-index"></canvas></div>
+    <div id="day-events" class="small" style="margin-top: var(--space-3)"></div>
+  </section>
+</div>
+<section class="section-gap" id="attention-box">
+  <div class="eyebrow">Требует внимания</div>
+  <div class="card" id="attention"><p class="muted">Загрузка…</p></div>
+</section>
+<section class="section-gap">
+  <div class="eyebrow">Ключевые факторы индекса</div>
+  <div class="grid even">
+    <div class="card"><h2>Тянут вниз <span class="muted small" id="contrib-sum"></span></h2><div id="factors-down"></div></div>
+    <div class="card"><h2>Тянут вверх</h2><div id="factors-up"></div></div>
+  </div>
+</section>
+<section class="section-gap">
+  <div class="eyebrow">Кого касается сейчас</div>
+  <div class="card"><h2>Подразделения <span class="muted small">события за 7 дней · клик — лента по службе</span></h2><div id="dept-now"><p class="muted">Загрузка…</p></div></div>
+</section>
+<section class="section-gap">
+  <div class="eyebrow">Лента для руководства</div>
+  <div id="role-feed" data-limit="10"><p class="muted">Загрузка…</p></div>
+  <p class="small"><a href="/feed">Вся лента →</a></p>
+</section>
+</div>

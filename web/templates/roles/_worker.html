@@ -1,0 +1,18 @@
+<div class="role-block role-worker">
+<div class="worker-warning" id="worker-warning" role="alert" hidden></div>
+<section class="section-gap">
+  <div class="eyebrow">Обстановка · за последние {{ worker_hours }} ч</div>
+  <div class="worker-topics" id="worker-topics"><p class="muted">Загрузка…</p></div>
+</section>
+<section class="section-gap" id="weather-box" hidden>
+  <div class="eyebrow">{{ role_texts.weather_title }}</div>
+  <div class="card" id="weather"></div>
+</section>
+<section class="section-gap">
+  <div class="eyebrow">Новости для вахты</div>
+  <p class="muted small" id="role-feed-note"></p>
+  <div id="role-feed" data-limit="20"><p class="muted">Загрузка…</p></div>
+</section>
+<section class="section-gap small muted" id="index-line"></section>
+<p class="worker-disclaimer">{{ role_texts.worker_disclaimer }}</p>
+</div>

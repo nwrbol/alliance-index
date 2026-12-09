@@ -9,7 +9,10 @@
     <select name="cat"><option value="">Все</option>{% for k, v in cat_labels.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
   <label>С даты <input type="date" name="from"></label>
   <label>По дату <input type="date" name="to"></label>
+  <label>Тема (вахта)
+    <select name="topic"><option value="">Все</option>{% for t in worker_topics %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
   <label class="check"><input type="checkbox" name="review"> только требующие проверки</label>
+  <label class="check" title="Фильтр роли по умолчанию скрывает часть новостей; порядок остаётся ролевым"><input type="checkbox" name="all"> показать все (снять фильтр роли)</label>
   <button class="btn" type="submit">Применить</button>
 </form>
 <p class="muted small" id="count"></p>
