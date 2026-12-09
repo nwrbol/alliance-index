@@ -6,12 +6,12 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import config, db, demo, digest, embedder, index, indicators, scheduler
+from . import config, db, demo, digest, embedder, index, indicators, journal, live, scheduler
 from .preprocess import model_text
 from .scorer import Scorer, flat
 
@@ -27,6 +27,11 @@ async def lifespan(app: FastAPI):
     app.state.scorer = Scorer()
     if config.load()["mode"] == "demo":
         demo.load(app.state.scorer)
+    else:
+        try:  # живой режим: на пустой базе страница не должна быть пустой
+            live.refresh_index()
+        except Exception:
+            pass
     scheduler.start(app.state.scorer)
     yield
 
@@ -77,12 +82,60 @@ def p_quality(request: Request):
     return page(request, "quality.html", active="quality")
 
 
+@app.get("/journal", response_class=HTMLResponse)
+def p_journal(request: Request):
+    return page(request, "journal.html", active="journal", groups=sorted({s["group"] for s in live.sources()}),
+                statuses=ITEM_STATUSES, sources=[s["name"] for s in live.sources()])
+
+
 @app.get("/settings", response_class=HTMLResponse)
 def p_settings(request: Request):
     return page(request, "settings.html", active="settings", cfg=config.load())
 
 
+ITEM_STATUSES = {"scored": "оценено", "duplicate": "дубль", "already_seen": "уже было", "older_than_reference": "старше эталона",
+                 "not_relevant": "не касается", "extract_failed": "ошибка извлечения"}
+
+
 # ---------------- API
+@app.get("/api/status")
+def api_status():
+    """Режим, время последнего сбора, сколько источников работает, признак «нет связи» — для верхней строки сайта."""
+    with db.session() as con:
+        return live.status_summary(con)
+
+
+@app.get("/api/journal/sources")
+def api_journal_sources():
+    with db.session() as con:
+        return {"items": journal.sources_state(con), "mode": config.load()["mode"]}
+
+
+def _jflt(source, group, status, from_, to, relevant):
+    return dict(source=source, group=group, status=status, dfrom=from_, dto=to, relevant=relevant)
+
+
+@app.get("/api/journal/items")
+def api_journal_items(source: str = "", group: str = "", status: str = "", from_: str = Query("", alias="from"), to: str = "",
+                      relevant: int = 0, page: int = 1):
+    with db.session() as con:
+        return journal.items(con, page=page, **_jflt(source, group, status, from_, to, relevant))
+
+
+@app.get("/api/journal/items.csv")
+def api_journal_items_csv(source: str = "", group: str = "", status: str = "", from_: str = Query("", alias="from"), to: str = "",
+                          relevant: int = 0):
+    with db.session() as con:
+        body = journal.items_csv(con, **_jflt(source, group, status, from_, to, relevant))
+    return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="journal_items.csv"'})
+
+
+@app.get("/api/journal/indicators")
+def api_journal_indicators(from_: str = Query("", alias="from"), to: str = ""):
+    with db.session() as con:
+        return {"items": journal.indicator_history(con, from_, to)}
+
+
 @app.get("/api/index")
 def api_index(days: int = 30):
     today = as_of()
@@ -126,6 +179,9 @@ def api_contributions(date: str | None = None):
 def api_indicators():
     with db.session() as con:
         part, items = indicators.part(con, as_of())
+        srcs = journal.indicator_sources(con)
+    for i in items:
+        i["source"] = srcs.get(i["name"])
     return {"as_of": as_of(), "items": items, "part": part}
 
 
@@ -186,6 +242,8 @@ def api_event(event_id: int):
             ev["neighbors"].append({"ref_id": n["ref_id"], "similarity": n["similarity"], "rank": n["rank"],
                                     "title": ref.get("title", ""), "impact": ref.get("impact"), "url": ref.get("url", ""),
                                     "relevant": ref.get("relevant"), "date": ref.get("date", "")})
+        ev["duplicates"] = [dict(d) for d in con.execute(
+            "SELECT source,url,title,published_at FROM news WHERE dup_of=? ORDER BY published_at", (event_id,))]
         llm = con.execute("SELECT result FROM llm_checks WHERE news_id=?", (event_id,)).fetchone()
         ev["llm"] = json.loads(llm["result"]) if llm else None
     return ev
@@ -245,4 +303,4 @@ def api_health():
         n_news = con.execute("SELECT COUNT(*) FROM news").fetchone()[0]
         return {"status": "ok", "model_loaded": embedder.is_loaded(), "mode": config.load()["mode"], "as_of": as_of(),
                 "news": n_news, "reference_size": len(app.state.scorer.ref.rows),
-                "last_collect": db.get_meta(con, "last_collect"), "last_cycle": json.loads(db.get_meta(con, "last_cycle") or "null")}
+                "last_collect": db.get_meta(con, "last_collect"), "collect": live.status_summary(con)}

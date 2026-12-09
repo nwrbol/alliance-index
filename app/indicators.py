@@ -62,21 +62,24 @@ def _get(url, **kw):
     return httpx.get(url, timeout=cfg["timeout_seconds"], headers={"User-Agent": cfg["user_agent"]}, **kw)
 
 
-def fetch_gold() -> float:
+def fetch_gold() -> tuple[float, str]:
     r = _get(config.load()["indicators"]["gold_api"])
     r.raise_for_status()
-    return float(r.json()["price"])
+    d = r.json()
+    return float(d["price"]), (d.get("updatedAt") or date.today().isoformat())[:10]
 
 
-def fetch_usdkgs() -> float:
+def fetch_usdkgs() -> tuple[float, str]:
+    """Официальный курс НБКР: значение и дата, с которой он действует (в XML атрибут Date=дд.мм.гггг)."""
     import re
     r = _get(config.load()["indicators"]["nbkr_url"])
     r.raise_for_status()
     m = re.search(r'ISOCode="USD".*?<Value>([\d.,]+)</Value>', r.text, re.S)
-    return float(m.group(1).replace(",", "."))
+    d = re.search(r'Date="(\d\d)\.(\d\d)\.(\d{4})"', r.text)
+    return float(m.group(1).replace(",", ".")), (f"{d.group(3)}-{d.group(2)}-{d.group(1)}" if d else date.today().isoformat())
 
 
-def fetch_weather() -> float:
+def fetch_weather() -> tuple[float, str]:
     """Индекс плохой погоды: по каждой точке сумма превышений порогов (снег, мороз, ветер), среднее по точкам."""
     cfg = config.load()["indicators"]
     th = cfg["weather_penalty"]
@@ -88,7 +91,7 @@ def fetch_weather() -> float:
         d = r.json()["daily"]
         snow, tmin, wind = d["snowfall_sum"][0] or 0, d["temperature_2m_min"][0], d["wind_speed_10m_max"][0] or 0
         vals.append(snow / th["snow_cm_per_day"] + (1.0 if tmin is not None and tmin <= th["cold_c"] else 0.0) + wind / th["wind_ms"])
-    return sum(vals) / len(vals)
+    return sum(vals) / len(vals), date.today().isoformat()
 
 
 def read_csv_last(name: str):
@@ -100,26 +103,6 @@ def read_csv_last(name: str):
         return None
     r = max(rows, key=lambda x: x["ts"])
     return r["ts"][:10], float(r["value"])
-
-
-def refresh_live(con) -> dict:
-    """Обновляет показатели из интернета; при ошибке остаётся последнее сохранённое значение."""
-    today = date.today().isoformat()
-    status = {}
-    for name, fn in (("gold", fetch_gold), ("usdkgs", fetch_usdkgs), ("weather", fetch_weather)):
-        try:
-            upsert(con, name, today, fn(), 0)
-            status[name] = "ok"
-        except Exception as e:  # источник недоступен — не ломаем цикл
-            status[name] = f"error: {type(e).__name__}"
-    for name in ("diesel", "tariff"):
-        last = read_csv_last(name)
-        if last:
-            upsert(con, name, last[0], last[1], 0)
-            status[name] = "csv"
-        else:
-            status[name] = "no data"
-    return status
 
 
 def latest(con, as_of: str | None = None) -> list[dict]:

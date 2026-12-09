@@ -2,37 +2,37 @@
   "test": {
     "n": 100,
     "n_relevant": 66,
-    "f1_relevant": 0.9420289855072465,
+    "f1_relevant": 0.9705882352941176,
     "accuracy_by_group": {
       "relevant_context": 1.0,
-      "hard_negative": 0.6956521739130435,
+      "hard_negative": 0.8260869565217391,
       "easy_negative": 1.0,
-      "company": 0.9811320754716981
+      "company": 1.0
     },
-    "macro_group_accuracy": 0.9191960623461854,
-    "precision_relevant": 0.9027777777777778,
-    "recall_relevant": 0.9848484848484849,
+    "macro_group_accuracy": 0.9565217391304348,
+    "precision_relevant": 0.9428571428571428,
+    "recall_relevant": 1.0,
     "confusion_relevant": {
-      "tp": 65,
-      "fp": 7,
-      "fn": 1,
-      "tn": 27
+      "tp": 66,
+      "fp": 4,
+      "fn": 0,
+      "tn": 30
     },
-    "recall_big": 0.38461538461538464,
+    "recall_big": 1.0,
     "n_big": 13,
-    "sign_accuracy": 0.7619047619047619,
-    "tone_accuracy": 0.75,
-    "mae_impact": 1.18,
+    "sign_accuracy": 0.8888888888888888,
+    "tone_accuracy": 0.88,
+    "mae_impact": 0.62,
     "mae_categories": {
-      "econ": 0.46,
-      "polit": 0.48,
-      "social": 0.46,
-      "tech": 0.75,
-      "nature": 0.25
+      "econ": 0.38,
+      "polit": 0.42,
+      "social": 0.27,
+      "tech": 0.65,
+      "nature": 0.23
     },
-    "dept_precision": 0.6987179487179487,
-    "dept_recall": 0.5736842105263158,
-    "needs_review_share": 0.28,
+    "dept_precision": 0.6910112359550562,
+    "dept_recall": 0.6473684210526316,
+    "needs_review_share": 0.17,
     "errors": [
       {
         "title": "Подрядчик по строительству перинатального центра получил лицензию после тендера",
@@ -58,86 +58,51 @@
       {
         "title": "Президент: Кыргызстану необходимо оперативное внедрение цифровой экономики",
         "true_impact": 0,
-        "pred_impact": -1,
+        "pred_impact": 2,
         "kind": "ложное срабатывание",
         "err": 10
       },
       {
-        "title": "«Кумтор Голд Компани» передаст в медучреждения 90 кислородных концентраторов",
-        "true_impact": 0,
-        "pred_impact": 1,
-        "kind": "ложное срабатывание",
-        "err": 10
+        "title": "Artem Novikov promises to pay attention to ecology when developing Jerooy",
+        "true_impact": -1,
+        "pred_impact": 3,
+        "kind": "сильная ошибка влияния",
+        "err": 4
       },
       {
-        "title": "На перевале Долон перевернулся грузовик. Пострадали двое",
-        "true_impact": 0,
+        "title": "Шыкмаматов: В Джеруе обязательно должна быть госдоля",
+        "true_impact": -2,
+        "pred_impact": 2,
+        "kind": "сильная ошибка влияния",
+        "err": 4
+      },
+      {
+        "title": "Цифра дня. 14,6 миллиарда кубометров воды в Токтогульском водохранилище",
+        "true_impact": 1,
         "pred_impact": -2,
-        "kind": "ложное срабатывание",
-        "err": 10
+        "kind": "сильная ошибка влияния",
+        "err": 3
       },
       {
         "title": "Возмещение ущерба Джерую хотят переложить на страховые компании",
         "true_impact": 2,
-        "pred_impact": 0,
-        "kind": "пропущено (касается, но система сказала «нет»)",
-        "err": 10
-      },
-      {
-        "title": "В четырех селах Баткена больше месяца нет ни поливной, ни питьевой воды",
-        "true_impact": 0,
         "pred_impact": -1,
-        "kind": "ложное срабатывание",
-        "err": 10
-      },
-      {
-        "title": "Работа месторождения Джеруй остановлена — на рудник проникли неизвестные. ВИДЕО",
-        "true_impact": -5,
-        "pred_impact": 3,
         "kind": "сильная ошибка влияния",
-        "err": 8
+        "err": 3
       },
       {
-        "title": "На месторождении Джеруй горят объекты возле золоторудного комбината. ВИДЕО",
-        "true_impact": -5,
-        "pred_impact": 3,
-        "kind": "сильная ошибка влияния",
-        "err": 8
-      },
-      {
-        "title": "Местные жители ограбили и подожгли золотодобывающее предприятие \"Джеруй\"",
-        "true_impact": -5,
-        "pred_impact": 3,
-        "kind": "сильная ошибка влияния",
-        "err": 8
-      },
-      {
-        "title": "Jerooy warehouse looted, building of gold recovery factory set on fire",
-        "true_impact": -5,
+        "title": "Кыргызстан Казакстан менен талаштуу бажы маселелери боюнча сүйлөшүүлөрдү жүргүзү",
+        "true_impact": -1,
         "pred_impact": 2,
         "kind": "сильная ошибка влияния",
-        "err": 7
+        "err": 3
       },
       {
-        "title": "Джеруй продолжает гореть. Есть сообщения о раненом сотруднике. ВИДЕО",
-        "true_impact": -5,
-        "pred_impact": 2,
-        "kind": "сильная ошибка влияния",
-        "err": 7
-      },
-      {
-        "title": "Неизвестные подожгли здание золотого рудника «Джеруй». Видео, фото",
-        "true_impact": -5,
-        "pred_impact": 2,
-        "kind": "сильная ошибка влияния",
-        "err": 7
-      },
-      {
-        "title": "На месторождении Джеруй снят карантин",
+        "title": "Лучше чем ожидали – разработка Джеруя в этом году превзошла ожидания",
         "true_impact": 3,
-        "pred_impact": -3,
+        "pred_impact": 0,
         "kind": "сильная ошибка влияния",
-        "err": 6
+        "err": 3
       }
     ]
   },
@@ -145,130 +110,130 @@
     {
       "k": 5,
       "min_similarity": 0.55,
+      "weight_power": 1,
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.74235807860262,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.280645659449383
+    },
+    {
+      "k": 5,
+      "min_similarity": 0.55,
+      "weight_power": 3,
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.74235807860262,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.280645659449383
+    },
+    {
+      "k": 5,
+      "min_similarity": 0.55,
       "weight_power": 6,
-      "f1_relevant": 0.9286898839137644,
-      "mae_impact": 0.7627494456762749,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.9106430481889478,
-      "objective": 3.0793792554315886
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.74235807860262,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.280645659449383
+    },
+    {
+      "k": 5,
+      "min_similarity": 0.55,
+      "weight_power": 4,
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.7445414847161572,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.2802089782266757
     },
     {
       "k": 7,
       "min_similarity": 0.55,
       "weight_power": 6,
-      "f1_relevant": 0.9258649093904449,
-      "mae_impact": 0.8004434589800443,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.9052268915182011,
-      "objective": 3.0555919827585942
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.75764192139738,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.277588890890431
+    },
+    {
+      "k": 7,
+      "min_similarity": 0.55,
+      "weight_power": 1,
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.759825327510917,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.2771522096677237
+    },
+    {
+      "k": 7,
+      "min_similarity": 0.55,
+      "weight_power": 3,
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.759825327510917,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.2771522096677237
+    },
+    {
+      "k": 7,
+      "min_similarity": 0.55,
+      "weight_power": 4,
+      "f1_relevant": 0.9225700164744645,
+      "mae_impact": 0.7620087336244541,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9097057583899689,
+      "objective": 3.276715528445016
     },
     {
       "k": 10,
       "min_similarity": 0.55,
       "weight_power": 6,
-      "f1_relevant": 0.9263502454991817,
-      "mae_impact": 0.8381374722838137,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.9011855585372119,
-      "objective": 3.035929181154873
+      "f1_relevant": 0.9210526315789475,
+      "mae_impact": 0.7620087336244541,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9036081974143592,
+      "objective": 3.2584228455181865
     },
     {
-      "k": 5,
+      "k": 10,
       "min_similarity": 0.55,
       "weight_power": 3,
-      "f1_relevant": 0.9177631578947368,
-      "mae_impact": 0.8248337028824834,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.8963223627544312,
-      "objective": 3.0240003476867967
+      "f1_relevant": 0.9210526315789475,
+      "mae_impact": 0.7641921397379913,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9036081974143592,
+      "objective": 3.2579861642954793
     },
     {
-      "k": 5,
+      "k": 10,
       "min_similarity": 0.55,
       "weight_power": 1,
-      "f1_relevant": 0.9111842105263157,
-      "mae_impact": 0.8470066518847007,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.8896108164468017,
-      "objective": 2.999431118963465
+      "f1_relevant": 0.9210526315789475,
+      "mae_impact": 0.7663755458515283,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9036081974143592,
+      "objective": 3.257549483072772
     },
     {
-      "k": 5,
-      "min_similarity": 0.45,
-      "weight_power": 6,
-      "f1_relevant": 0.9162717219589257,
-      "mae_impact": 0.8337028824833703,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.8724111372420673,
-      "objective": 2.950492835229528
-    },
-    {
-      "k": 7,
-      "min_similarity": 0.45,
-      "weight_power": 6,
-      "f1_relevant": 0.9150943396226415,
-      "mae_impact": 0.8647450110864745,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.8730925415469305,
-      "objective": 2.9463286224234966
-    },
-    {
-      "k": 5,
-      "min_similarity": 0.25,
-      "weight_power": 6,
-      "f1_relevant": 0.914826498422713,
-      "mae_impact": 0.8337028824833703,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.870218154785927,
-      "objective": 2.9439138878611066
-    },
-    {
-      "k": 5,
-      "min_similarity": 0.35,
-      "weight_power": 6,
-      "f1_relevant": 0.914826498422713,
-      "mae_impact": 0.8337028824833703,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.870218154785927,
-      "objective": 2.9439138878611066
-    },
-    {
-      "k": 7,
-      "min_similarity": 0.25,
-      "weight_power": 6,
-      "f1_relevant": 0.9136577708006279,
-      "mae_impact": 0.8647450110864745,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.8708995590907901,
-      "objective": 2.9397496750550753
-    },
-    {
-      "k": 7,
-      "min_similarity": 0.35,
-      "weight_power": 6,
-      "f1_relevant": 0.9136577708006279,
-      "mae_impact": 0.8647450110864745,
-      "recall_big": 0.5,
-      "macro_group_accuracy": 0.8708995590907901,
-      "objective": 2.9397496750550753
-    },
-    {
-      "k": 7,
+      "k": 10,
       "min_similarity": 0.55,
-      "weight_power": 3,
-      "f1_relevant": 0.9192751235584843,
-      "mae_impact": 0.8403547671840355,
-      "recall_big": 0.4,
-      "macro_group_accuracy": 0.8985153452105716,
-      "objective": 2.9274750821949076
+      "weight_power": 4,
+      "f1_relevant": 0.9210526315789475,
+      "mae_impact": 0.7663755458515283,
+      "recall_big": 0.7,
+      "macro_group_accuracy": 0.9036081974143592,
+      "objective": 3.257549483072772
     }
   ],
   "params": {
     "k": 7,
     "min_similarity": 0.45,
-    "weight_power": 6
+    "weight_power": 4
   },
   "big_event_abs_impact": 4,
-  "reference_size": 451,
+  "reference_size": 458,
   "test_labels_note": "Внимание: эталонные ответы тестовой выборки пока размечены черновиком Claude (claude_draft), а не людьми. Метрики предварительные; после ручной разметки замените data/test.csv и запустите scripts/evaluate.py."
 }

@@ -12,13 +12,14 @@ function detailHtml(ev) {
     ${reasons.length ? `<p class="small"><span class="chip review">проверить</span> ${esc(reasons.join("; "))}</p>` : ""}
     ${ev.llm ? `<p class="small"><b>Второе мнение LLM (отдельно, оценку не меняет):</b> ${esc(JSON.stringify(ev.llm))}</p>` : ""}
     <h3>Похожие новости из эталона</h3>${neighborsTable(ev.neighbors)}
-    ${ev.url ? `<p><a href="${esc(ev.url)}" target="_blank" rel="noopener">Источник: ${esc(ev.source)}</a></p>` : ""}`;
+    ${ev.url ? `<p><b>Первоисточник:</b> <a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.source)} ↗</a></p>` : ""}
+    ${(ev.duplicates || []).length ? `<p class="small"><b>Об этом же написали (${ev.duplicates.length}):</b></p><ul class="small">${ev.duplicates.map(d => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.source)}</a> — ${esc(d.title)} <span class="muted">${esc((d.published_at || "").slice(0, 10))}</span></li>`).join("")}</ul>` : ""}`;
 }
 
 function cardHtml(e) {
   return `<article class="event ${severity(e.impact)}" data-id="${e.id}">
     <div class="head"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span>${reviewChip(e)}</div>
-    <div class="muted small">${esc(e.published_at.slice(0, 10))} · ${esc(e.source)}${e.is_demo ? ' · <span class="chip demo">демо</span>' : ""} · <a href="/event/${e.id}">карточка</a></div>
+    <div class="muted small">${esc(e.published_at.slice(0, 10))} · ${esc(e.source)}${e.is_demo ? ' · <span class="chip demo">демо</span>' : ""} · <a href="/event/${e.id}">карточка</a> · ${sourceLink(e)}</div>
     <div class="detail">Загрузка…</div></article>`;
 }
 

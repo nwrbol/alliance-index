@@ -44,8 +44,27 @@ def main(argv=None) -> int:
     sc = sub.add_parser("score", help="оценить новости из CSV")
     sc.add_argument("input")
     sc.add_argument("-o", "--output", default="scored.csv")
+    co = sub.add_parser("collect-once", help="один живой цикл: каждый включённый источник по одному разу (проверка сбора)")
+    co.add_argument("--only", help="часть названия источника")
     a = ap.parse_args(argv)
+    if a.cmd == "collect-once":
+        return collect_once(a.only)
     return score_file(a.input, a.output)
+
+
+def collect_once(only: str | None = None) -> int:
+    from . import config, db, live
+    config.load()["mode"] = "live"
+    db.init()
+    live.mark_interrupted()
+    live.log_disabled_sources()
+    col = live.Collector(Scorer())
+    for src in live.sources(only_enabled=True):
+        if only and only.lower() not in src["name"].lower():
+            continue
+        r = col.run(src)
+        print(f"{src['name']:<32} {r.get('status'):<14} " + ", ".join(f"{k}={v}" for k, v in r.items() if k not in ("source", "status")))
+    return 0
 
 
 if __name__ == "__main__":

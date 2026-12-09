@@ -2,7 +2,7 @@
 let chartIndex, chartContrib;
 
 function eventLine(e) {
-  return `<div class="event ${severity(e.impact)}"><div class="head" onclick="location.href='/event/${e.id}'"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span></div><div class="muted small">${esc(e.published_at.slice(0, 10))} · ${esc(e.source)}</div></div>`;
+  return `<div class="event ${severity(e.impact)}"><div class="head" onclick="location.href='/event/${e.id}'"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span></div><div class="muted small">${esc(e.published_at.slice(0, 10))} · ${esc(e.source)} · ${sourceLink(e)}</div></div>`;
 }
 
 async function loadIndex() {
@@ -72,13 +72,23 @@ async function loadContrib(ts) {
   });
 }
 
+function tileSource(i) {
+  const s = i.source;
+  if (!s) return i.is_demo ? '<div class="muted small">источник: демо-данные</div>' : "";
+  const link = s.url && /^https?:/.test(s.url) ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.source)}</a>` : esc(s.source);
+  const flag = s.manual ? ' <span class="chip review">ручной ввод</span>' : s.status === "error" ? ' <span class="chip review">нет данных</span>' : "";
+  if (i.value == null) return `<div class="muted small">источник: ${link}${flag}<br>${esc((s.error || "значения нет").slice(0, 110))}</div>`;
+  return `<div class="muted small">источник: ${link}${flag}<br>значение на ${esc(s.value_date || "—")}, запрос ${esc(fmtTime(s.ts))}${s.status === "error" ? "; последний запрос не удался, показано прошлое значение" : ""}</div>`;
+}
+
 async function loadTiles() {
   const d = await api("/api/indicators");
   document.getElementById("tiles").innerHTML = d.items.map(i => `
     <div class="card tile"><div class="label">${esc(i.label)}${i.is_demo ? ' <span class="chip demo">демо</span>' : ""}</div>
       <div class="value">${i.value == null ? "—" : Number(i.value).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} <span class="small muted">${esc(i.unit)}</span></div>
       <div class="small ${signClass(i.score)}">оценка ${signed(i.score, 1)}</div>
-      ${i.stale ? `<div class="stale">данные от ${esc(i.ts || "—")}</div>` : `<div class="muted small">обновлено ${esc(i.ts)}</div>`}</div>`).join("");
+      ${i.stale ? `<div class="stale">данные от ${esc(i.ts || "—")}</div>` : `<div class="muted small">обновлено ${esc(i.ts)}</div>`}
+      ${tileSource(i)}</div>`).join("");
 }
 
 async function loadTop() {

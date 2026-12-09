@@ -1,56 +1,47 @@
-"""Цикл каждые 15 минут: сбор → оценка → показатели → индекс. В demo-режиме живой сбор не выполняется."""
-import json
-from datetime import datetime
+"""Планировщик: отдельная задача на каждый включённый источник со своим интервалом (APScheduler, max_instances=1, coalesce=True).
+Сбой одного источника не влияет на остальные. В demo-режиме задач нет."""
+from datetime import datetime, timedelta
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from . import config, db, digest, index, indicators, pipeline
-from .collectors import rss, sites
+from . import config, live
 
-_scheduler = None
+_scheduler: BackgroundScheduler | None = None
+JOB_PREFIX = "src:"
 
 
-def run_cycle(scorer) -> dict:
+def job_id(src: dict) -> str:
+    return JOB_PREFIX + src["name"]
+
+
+def build(scorer) -> BackgroundScheduler:
+    """Собирает планировщик (ещё не запущен): по задаче на каждый включённый источник, интервал — из config.yaml."""
     cfg = config.load()
-    status = {"started": pipeline.now_iso(), "mode": cfg["mode"]}
-    with db.session() as con:
-        if cfg["mode"] == "demo":
-            status["note"] = "демо-режим: живой сбор отключён"
-            db.set_meta(con, "last_cycle", json.dumps(status, ensure_ascii=False))
-            return status
-        items, src_status = [], {}
-        for mod in (rss, sites):
-            try:
-                it, st = mod.collect()
-                items += it
-                src_status.update(st)
-            except Exception as e:  # падение одного типа источников не ломает цикл
-                src_status[mod.__name__] = f"ошибка: {type(e).__name__}"
-        new = 0
-        for item in items:
-            try:
-                if pipeline.ingest(con, scorer, item):
-                    new += 1
-            except Exception as e:
-                src_status.setdefault("ingest", f"ошибка: {type(e).__name__}")
-        status.update(new_news=new, sources=src_status)
-        try:
-            status["indicators"] = indicators.refresh_live(con)
-        except Exception as e:
-            status["indicators"] = f"ошибка: {type(e).__name__}"
-        res = index.compute(con, datetime.now().date().isoformat())
-        index.save(con, res)
-        status["index"] = round(res["value"], 2)
-        digest.write_files(con)  # data/digest.md и data/digest.json для корпоративного дайджеста
-        db.set_meta(con, "last_collect", pipeline.now_iso())
-        db.set_meta(con, "last_cycle", json.dumps(status, ensure_ascii=False))
-    return status
+    sch = BackgroundScheduler(daemon=True)
+    if cfg["mode"] == "live":
+        collector = live.Collector(scorer)
+        stagger = cfg["scheduler"]["stagger_seconds"]
+        t = datetime.now() + timedelta(seconds=3)
+        for i, src in enumerate(live.sources(only_enabled=True)):
+            sch.add_job(collector.run, "interval", minutes=src["interval_minutes"], args=[src], id=job_id(src),
+                        max_instances=1, coalesce=True, misfire_grace_time=300,
+                        next_run_time=t + timedelta(seconds=i * stagger))
+    return sch
 
 
-def start(scorer):
+def start(scorer) -> BackgroundScheduler:
     global _scheduler
-    _scheduler = BackgroundScheduler(daemon=True)
-    _scheduler.add_job(lambda: run_cycle(scorer), "interval", minutes=config.load()["scheduler"]["interval_minutes"],
-                       id="cycle", max_instances=1, coalesce=True)
+    if config.load()["mode"] == "live":
+        live.mark_interrupted()
+        live.log_disabled_sources()
+    _scheduler = build(scorer)
     _scheduler.start()
     return _scheduler
+
+
+def next_run(src: dict) -> str | None:
+    """Когда источник будет запущен в следующий раз (None — не запланирован)."""
+    if _scheduler is None:
+        return None
+    job = _scheduler.get_job(job_id(src))
+    return job.next_run_time.replace(tzinfo=None).isoformat(timespec="seconds") if job and job.next_run_time else None

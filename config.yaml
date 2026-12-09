@@ -7,7 +7,8 @@ paths:
   test: data/test.csv
   demo_news: data/demo_news.csv
   indicators_seed: data/indicators_seed.csv
-  db: data/app.db
+  db_demo: data/app_demo.db      # демо и живые данные хранятся раздельно
+  db_live: data/app_live.db
   embeddings: data/embeddings
   metrics: data/metrics.json
   model_dir: models/LaBSE
@@ -25,7 +26,9 @@ dedupe:
 # --- Поиск соседей и оценка новости (раздел 5.2–5.8)
 neighbors:
   k: 7
-  weight_power: 6            # вес соседа = сходство ** weight_power (острее выделяет близкие новости)
+  weight_power: 4            # вес соседа = сходство ** 4 (острее выделяет самых близких)
+  close_margin: 0.05         # учитываем только близких соседей: сходство >= (лучшее - 0.05)
+  nearest_decide_n: 2        # если эти ближайшие соседи единодушны по знаку и расходятся с остальными — решают они
   min_similarity: 0.45       # лучший сосед слабее — новость считаем не касающейся компании
   relevant_share: 0.5        # доля релевантных соседей (с весами), чтобы считать «касается»
   review_band: [0.4, 0.6]    # доля в этом диапазоне -> needs_review, confidence=low
@@ -42,10 +45,11 @@ modifiers:
     done: 1.0                # принят, введён, закрыт, произошло
     planned: 0.6             # обсуждается, планируется, может
     cancelled: 0.0           # отменён, опровергнуто
-    done_words: [принят, принята, принято, введен, введён, введена, закрыт, закрыта, закрыли, запущен, запущена, подписан, подписано, произошл, начал, выплатил, оштрафовал, разграбил, подожгли, остановлен, приостановл, stuck, closed, adopted, launched, signed]
-    planned_words: [обсужда, обсудят, планир, предлага, предложи, может, могут, намерен, рассмотр, ожидает, собирается, будет, возможн, planned, proposed, may, could, expected, to be]
-    planned_words_text: [обсужда, обсудят, планир, предлага, предложи, намерен, рассмотр, planned, proposed]   # в тексте — только сильные слова
-    cancelled_words: [отменен, отменён, отмена, опроверг, не подтвердил, ложная, fake, denied, canceled, cancelled, refuted]
+    # Слова ищутся как подстроки в нижнем регистре, «ё» заменяется на «е». Словарь расширен (было: «статус не указан» у большинства новостей).
+    done_words: [принят, приняли, принял, введен, ввели, ввел, закрыт, закрыл, закрыли, запущен, запустил, подписан, подписал, произошл, случил, начал, начат, выплатил, оштрафовал, разграбил, разграблен, подожгли, подожгл, поджог, поджег, ограбил, ограблен, грабеж, мародер, захвачен, захватил, захват, ворвал, остановлен, приостановл, открыт, открыл, завершен, завершил, возобновл, восстановлен, восстановил, снят, снято, сняли, отменен, утвержден, утвердил, одобрен, одобрил, объявил, объявлен, ратифиц, получил, получен, выдан, выдал, вырос, выросл, выросли, упал, упала, упали, снизил, снизилс, повысил, подорожал, подешевел, обрушил, сошл, сошел, прошел, прошли, прошла, состоялс, задержан, арестован, осужден, погиб, ранен, пострадал, зафиксирован, выявлен, обнаружен, составил, достиг, превысил, перекрыт, перекрыли, ограничен, ограничили, продлен, продлил, горит, горят, гореть, горел, орудуют, вывозят, началась, начался, начались, закончил, подтвердил, подтверждено, заключен, заключил, стартовал, стартовала, пустили, пущен, пострадали, умер, скончал, обвал, сход лавин, лавина сошла, затоплен, подтопил, закрылся, закрылась, quarantined, launched, signed, approved, looted, set on fire, seized, stormed, closed, opened, started, completed, lifted, resumed, restored, officially, announced, adopted, fined, arrested, killed, injured, stuck, создают, создал, создан, ремонтирует, ремонтируют, митингуют, проходит, проходят, идет, идут, проводят, проводит, строят, строит, обновляют, уложили, посетил, поручил, заплатил, сократил, сократилось, болеют, выпал, выпала, образовал, просят, призывают, призыв, критиковал, раскритиковал, рассказал, ответил, заверяют, заверил, переговорил, потребовал, требуют, оставили, отпустил, выступил, выделил, перечислил, передал, передала, отправил, продал, заявил, заявила, сообщил, сообщила, прокомментировал, прокомментир, стоит, составляет, остаются, остается, осталось, стало, достаточно, находится, продолжа, снабдил, поддержал, поддержали, не поддержали, проверяют, расследу, подорожал, подорожала, подешевела, подешевело, падает, растет, растут, снижается, показал, показала, предупредил, предупредила, раскрыл, назначил, назначен, уволен, избран, избрали, победил, rally, riots, approves, demand, hold, held, meets, paid, said, residents, challenge]
+    planned_words: [заработает, состоится, обновят, подорожает, подорожают, снизятся, снизится, завершат, останется, начнут, выделит, перечислит, направит, передаст, заплатит, получат, запустят, появится, вырастет, вырастут, не поддержат, смогут, ищет инвесторов, ищет, болот, рассчитывает, ждут, ждет, готов к, еще думает, должен, должна, должны, нужно, необходим, требуется, to challenge, to be, soon, early, обсужда, обсудят, планир, предлага, предложи, может, могут, намерен, рассмотр, ожидает, ожидаетс, ожидают, собирается, собираютс, соберется, будет, будут, возможн, готовит, готовятс, хочет, хотят, предстоит, пообещал, обещает, обещают, прогноз, прогнозир, угроза, угрожа, потенциальн, в перспективе, проект закона, если, решит, решат, не исключ, planned, proposed, may, might, could, expected, to be, will, plans, considering, proposes, threat]
+    planned_words_text: [обсужда, обсудят, планир, предлага, предложи, намерен, рассмотр, ожидаетс, прогнозир, собираютс, planned, proposed, expected]   # в тексте — только сильные слова
+    cancelled_words: [опроверг, не подтвердил, не подтвердилас, не состоялс, ложн, фейк, не соответствует действительности, fake, denied, refuted]   # «отменён/снят/возобновлён» — это разворот, см. rules
   scale:                     # число в тексте -> коэффициент; итог зажимается в [min, max]
     min: 0.7
     max: 1.3
@@ -74,6 +78,41 @@ modifiers:
     social_hosts: [t.me, telegram.org, facebook.com, instagram.com, vk.com, ok.ru, twitter.com, x.com, tiktok.com, youtube.com]
   gold_price_patterns: ["цена золота", "цены на золото", "золото подорожал", "золото подешевел", "котировки золота", "gold price", "стоимость золота", "унция золота"]
 
+# --- Правила-маркеры, место и контекст (идут поверх соседей). Все шаблоны — регулярные выражения по тексту в нижнем регистре, «ё» → «е».
+rules:
+  scope_text_chars: 400        # маркеры ищем в заголовке и первых N символах текста
+  critical:
+    min_abs_impact: 4          # критическое событие: знак минус и |влияние| не меньше этого
+    extra_group_bonus: 1       # каждая ещё одна группа маркеров в новости добавляет к |влиянию| (максимум 5)
+    default_cats: {econ: 3, polit: 2, social: 3, tech: 3, nature: 0}   # минимум категорий для критического события
+    departments: [Служба безопасности, Руководство компании]            # если соседи подразделений не дали
+    groups:                    # группа -> шаблоны (слово начинается с шаблона); имя группы идёт в объяснение
+      поджог или пожар: ['подожг', 'поджог', 'поджиг', 'пожар', 'горит', 'горят', 'гореть', 'горел', 'сожжен', 'сожгл', 'set on fire', 'on fire', 'arson', 'burn(?:ed|t|ing)']
+      ограбление или мародёрство: ['ограбил', 'ограблен', 'разграбил', 'разграблен', 'грабеж', 'грабит', 'мародер', 'looted', 'looting', 'plunder']
+      захват: ['захват(?!ыва)', 'захвач', 'seiz(?:ed|ure)', 'occupied']
+      вторжение или штурм: ['ворвал', 'ворвут', 'ворвавш', 'штурм', 'напали', 'нападени', 'проникл', 'проникнов', 'stormed', 'broke into', 'attack']
+      пострадавшие люди: ['ранен(?:ы|а|о|ый|ого|ом|ых)?\b', 'ранени', 'погиб', 'убит', 'killed', 'injur', 'wounded']
+      остановка работ: ['остановлен', 'приостановлен', 'halted', 'suspended', 'shut down']
+  reversal:                    # ищем только в заголовке
+    min_abs_impact: 2          # разворот: знак плюс; сила — от силы похожих событий, не слабее этого
+    strength_factor: 0.75
+    # «отменён/cancel» считаем разворотом, только если речь об ограничении или работе; «снят/сняли с должности» — не разворот
+    cancel_context: ['карантин', 'ограничен', 'запрет', 'режим', 'чп\b', 'блокад', 'приостанов', 'остановк', 'работ', 'добыч', 'производств', 'перевозк', 'проезд', 'движени', 'перевал', 'санкци', 'lockdown', 'quarantine', 'ban\b', 'restriction', 'state of emergency', 'operations', 'work\b']
+    not_reversal: ['с должност', 'с поста', 'с работ', 'с эфира', 'с выбор', 'с гонк', 'с учет', 'с повестк', 'с рассмотрен', 'с производств', 'фильм', 'клип', 'видео', 'фото']
+    groups:
+      снятие ограничений: ['снят(?:ы|а|о|ие)?\b', 'сняли', 'отменен', 'отмена\b', 'отменили', 'lifted', 'cancel']
+      возобновление работы: ['возобновл', 'восстановлен', 'восстановил', 'восстанавлив', 'resum', 'restor', 'reopen']
+  # «Свои» ориентиры: компания и трасса Бишкек — Талас
+  anchors: ['джеру', 'jero', 'jerui', 'альянс алтын', 'alliance altyn', 'группа альянс', 'alliance group', 'тоо-ашуу', 'тоо ашуу', 'too-ashuu', 'тоо-ашу', 'өтмөк', 'отмок', 'otmok', 'бишкек\W{1,4}талас', 'талас', 'talas']
+  # Названия компании (для критических событий нужен хотя бы один из них или слово «предприятие/рудник…»)
+  company_names: ['джеру', 'jero', 'альянс алтын', 'alliance altyn', 'группа альянс']
+  site_nouns: ['рудник', 'месторожден', 'золото', 'золотод', 'золотоизвлек', 'золоторуд', 'фабрик', 'комбинат', 'предприяти', 'шахт', 'карьер', 'прииск', 'горнодобыв', 'зиф', 'mine', 'deposit', 'gold', 'plant', 'factory', 'enterprise']
+  other_regions: ['нарын', 'naryn', 'баткен', 'batken', 'иссык[- ]?куль', 'ысык[- ]?көл', 'issyk', 'ош(?:ск\w*)?(?!\w)']
+  other_companies: ['кумтор', 'kumtor', 'centerra', 'сентерра', 'казмин', 'kaz minerals', 'бозымчак', 'bozymchak', 'full gold', 'андаш', 'иштамберды']
+  charity: ['благотворит', 'гумпомощ', 'гуманитарн', 'безвозмезд', 'спонсор', 'пожертвова', 'подарил', 'подарила', 'charity', 'donat']
+  denial: ['опроверг', 'не подтвердил', 'не подтвержд', 'фейк', 'ложн', 'слух', 'rumo', 'denied', 'refuted', 'fake']   # в новости опровержение или слухи — критическое событие не засчитываем
+  other_cap: 1                 # дела других компаний и благотворительность: |влияние| не больше
+
 # --- Показатели (раздел 5.9)
 indicators:
   zscore_window_days: 30
@@ -87,11 +126,12 @@ indicators:
   gold_api: "https://api.gold-api.com/price/XAU"
   nbkr_url: "https://www.nbkr.kg/XML/daily.xml"
   weather_url: "https://api.open-meteo.com/v1/forecast"
-  # ориентировочные координаты; перед боевым запуском уточнить
+  # Точки погоды. Тоо-Ашуу проверена по публичным справочникам (42°20′37″ с. ш., 73°48′24″ в. д.). Для Джеруя и Өтмөка
+  # точных координат найти не удалось — значения ориентировочные (verified: false), их нужно заменить на данные геодезистов компании.
   weather_points:
-    - {name: Джеруй, lat: 42.78, lon: 72.45}
-    - {name: Тоо-Ашуу, lat: 42.60, lon: 73.85}
-    - {name: Өтмөк, lat: 42.55, lon: 73.20}
+    - {name: Джеруй, lat: 42.78, lon: 72.45, verified: false}
+    - {name: Тоо-Ашуу, lat: 42.34, lon: 73.81, verified: true}
+    - {name: Өтмөк, lat: 42.55, lon: 73.20, verified: false}
   weather_penalty: {snow_cm_per_day: 5, cold_c: -20, wind_ms: 15}   # пороги «плохой погоды»
   csv_fallback_dir: data/live          # сюда можно положить diesel.csv, tariff.csv и др. (ts,value)
 
@@ -125,22 +165,59 @@ feed:
 
 # --- Планировщик и сбор
 scheduler:
-  interval_minutes: 15
+  stagger_seconds: 7           # первые запуски источников разнесены во времени, чтобы не грузить сеть и модель разом
 live:
   user_agent: "AllianceIndexBot/1.0 (prototype; polite crawler; respects robots.txt)"
-  pause_seconds: 1.5
+  pause_seconds: 1.5           # пауза между запросами к одному сайту
   timeout_seconds: 15
-  max_per_source: 15
-  rss_sources:                # адреса лент проверены вручную 2026-12-09; при смене сайтов обновить
-    - {name: 24.kg, url: "https://24.kg/rss/", kind: media}
-    - {name: Economist.kg, url: "https://economist.kg/rss/", kind: media}
-    - {name: Kabar, url: "https://ru.kabar.kg/rss/", kind: media}
-    - {name: AKIpress, url: "https://kg.akipress.org/rss/", kind: media}
-    - {name: Tazabek, url: "https://www.tazabek.kg/rss", kind: media}
-    - {name: Kloop, url: "https://kloop.kg/feed/", kind: media}
-    - {name: Sputnik Кыргызстан, url: "https://ru.sputnik.kg/export/rss2/archive/index.xml", kind: media}
-  site_sources:
-    - {name: МЧС КР, url: "https://mchs.gov.kg/ru/news", kind: official, link_selector: "a[href*='/news/']"}
+  max_per_source: 15           # сколько новых материалов за один запуск берём из ленты
+  reference_last_date: null    # null = последняя дата в эталоне (data/reference.csv); новости не новее этой даты не оцениваются
+  offline_after_failures: 3    # столько подряд неудачных сетевых запусков по всем источникам — баннер «Нет связи»
+
+# --- Источники (раздел 1 инструкции). Все адреса проверены вручную 2026-12-09 (scripts/check_sources.py).
+# type: rss | list_page | api | xml | csv.  group — группа в журнале.  keywords — фильтр по заголовку и анонсу (регулярные выражения, без регистра).
+# enabled: false — источник выключен, причина в note (в журнале он виден со статусом «выключен»).
+# Для api/xml (документированные интерфейсы данных) robots.txt не применяется: это не обход страниц сайта, а штатное использование API.
+sources:
+  # ---- Новости КР
+  - {name: 24.kg, group: Новости КР, type: rss, url: "https://24.kg/rss/", interval_minutes: 15, enabled: true}
+  - {name: Kaktus.media, group: Новости КР, type: list_page, url: "https://kaktus.media/", link_selector: "a[href*='/doc/']", interval_minutes: 30, enabled: true,
+     note: "RSS закрыт robots.txt (Disallow: /?), поэтому берём главную страницу и статьи /doc/*.html — они разрешены"}
+  - {name: AKIpress, group: Новости КР, type: rss, url: "https://kg.akipress.org/rss/", interval_minutes: 20, enabled: true}
+  - {name: Kloop, group: Новости КР, type: rss, url: "https://kloop.kg/feed/", interval_minutes: 30, enabled: true}
+  - {name: Economist.kg, group: Новости КР, type: rss, url: "https://economist.kg/rss/", interval_minutes: 20, enabled: true}
+  - {name: Tazabek, group: Новости КР, type: rss, url: "https://www.tazabek.kg/rss", interval_minutes: 30, enabled: true}
+  - {name: Sputnik Кыргызстан, group: Новости КР, type: rss, url: "https://ru.sputnik.kg/export/rss2/archive/index.xml", interval_minutes: 20, enabled: true}
+  - {name: Kabar, group: Новости КР, type: rss, url: "https://ru.kabar.kg/rss/", interval_minutes: 30, enabled: true, note: "государственное агентство, дополнительный источник"}
+  # ---- Официальные сообщения
+  - {name: Кабинет министров КР, group: Официальные сообщения, type: list_page, url: "https://www.gov.kg/ru/news", link_selector: "a[href*='/news/']", interval_minutes: 60, enabled: false,
+     note: "выключен: сертификат сайта не проходит проверку (сервер не отдаёт промежуточный сертификат); проверку не отключаем"}
+  - {name: Минприроды КР, group: Официальные сообщения, type: list_page, url: "https://mnr.gov.kg/posts/news", link_selector: "a[href*='/posts/news/']", interval_minutes: 60, enabled: true}
+  - {name: Минэнерго КР, group: Официальные сообщения, type: list_page, url: "https://minenergo.gov.kg/", link_selector: "a[href*='/news']", interval_minutes: 60, enabled: false,
+     note: "выключен: сайт не отвечает (отказ в соединении, домены energo/minenergo не открываются), проверено 2026-12-09"}
+  - {name: МЧС КР, group: Официальные сообщения, type: list_page, url: "https://www.mchs.gov.kg/ru/news", link_selector: "a[href*='/ru/news/']", interval_minutes: 60, enabled: true}
+  - {name: НБКР (новости), group: Официальные сообщения, type: list_page, url: "https://www.nbkr.kg/index1.jsp?item=1&lang=RUS", link_selector: "a[href*='press']", interval_minutes: 60, enabled: false,
+     note: "выключен: на странице нет списка новостей со ссылками на статьи (контент подгружается скриптом); курс валют берётся из XML ниже"}
+  # ---- Мир и отрасль (только открытые ленты; фильтр по ключевым словам)
+  - {name: Reuters, group: Мир и отрасль, type: rss, url: "https://www.reuters.com/", interval_minutes: 30, enabled: false,
+     note: "нет доступа: открытой ленты нет, robots.txt запрещает автоматический сбор; нужна лицензия"}
+  - {name: Mining.com, group: Мир и отрасль, type: rss, url: "https://www.mining.com/feed/", interval_minutes: 30, enabled: false,
+     note: "нет доступа: сайт отвечает 403 (защита от ботов), не обходим"}
+  - {name: Kitco News, group: Мир и отрасль, type: list_page, url: "https://www.kitco.com/news/", link_selector: "a[href*='/news/article/']", interval_minutes: 30, enabled: true,
+     keywords: ['gold', 'золот', 'kyrgyz', 'кыргыз', 'mining', 'royalt', 'роялти', 'silver', 'central bank']}
+  # ---- Дороги (в оценку идут как новости; сводки МЧС по перевалам собираются источником «МЧС КР» выше)
+  - {name: Минтранс КР, group: Дороги, type: list_page, url: "https://mtd.gov.kg/press-katchy/", link_selector: "article a[href]", interval_minutes: 60, enabled: false,
+     note: "выключен: сайт обновляется редко (последние материалы на странице датированы 2023–2024 гг.), тексты в основном на кыргызском; сводки по трассам и перевалам берутся из МЧС КР"}
+  # ---- Показатели
+  - {name: Золото (gold-api.com), group: Золото, type: api, indicator: gold, url: "https://api.gold-api.com/price/XAU", interval_minutes: 60, enabled: true,
+     note: "открытый API котировки; LBMA без платной лицензии автоматически недоступна"}
+  - {name: USD/KGS (НБКР), group: USD/KGS, type: xml, indicator: usdkgs, url: "https://www.nbkr.kg/XML/daily.xml", interval_minutes: 1440, enabled: true}
+  - {name: Погода (Open-Meteo), group: Погода, type: api, indicator: weather, url: "https://api.open-meteo.com/v1/forecast", interval_minutes: 60, enabled: true,
+     note: "точки Джеруй, Тоо-Ашуу, Өтмөк — в indicators.weather_points"}
+  - {name: Дизельное топливо, group: Дизель и энергия, type: csv, indicator: diesel, url: "data/live/diesel.csv", interval_minutes: 1440, enabled: true,
+     note: "ручной ввод: открытого прайса с машинным доступом нет; файл ts,value кладёт оператор"}
+  - {name: Тариф на электроэнергию, group: Дизель и энергия, type: csv, indicator: tariff, url: "data/live/tariff.csv", interval_minutes: 1440, enabled: true,
+     note: "ручной ввод: решения регулятора публикуются как документы; файл ts,value кладёт оператор"}
 demo:
   start: "2020-12-15"        # окно проигрывания демо-новостей (реальные новости из собранного набора, помечены как демо)
   end: "2021-03-25"          # "сегодня" в демо-режиме
@@ -160,4 +237,4 @@ evaluate:
   objective: {recall_big: 1.0, macro_group_accuracy: 3.0, mae_impact: -0.2}   # критерий выбора k и порогов
   k_grid: [5, 7, 10]
   min_similarity_grid: [0.25, 0.35, 0.45, 0.55]
-  weight_power_grid: [1, 3, 6]
+  weight_power_grid: [1, 3, 4, 6]

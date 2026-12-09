@@ -1,4 +1,4 @@
-"""SQLite: схема и доступ. Один файл data/app.db."""
+"""SQLite: схема и доступ. Демо и живые данные — разные файлы (data/app_demo.db, data/app_live.db)."""
 import sqlite3
 from contextlib import contextmanager
 
@@ -29,14 +29,42 @@ CREATE TABLE IF NOT EXISTS llm_checks(news_id INTEGER PRIMARY KEY, result TEXT, 
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE INDEX IF NOT EXISTS ix_contrib_ts ON contributions(ts);
 CREATE INDEX IF NOT EXISTS ix_news_pub ON news(published_at);
+
+-- Журнал сбора
+CREATE TABLE IF NOT EXISTS fetch_runs(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  started_at TEXT, finished_at TEXT, source_name TEXT, source_group TEXT, request_url TEXT,
+  status TEXT,            -- ok | partial | error | robots_denied | no_access | disabled
+  http_code INTEGER, items_found INTEGER DEFAULT 0, items_new INTEGER DEFAULT 0, items_duplicate INTEGER DEFAULT 0,
+  items_relevant INTEGER DEFAULT 0, duration_ms INTEGER, error_message TEXT
+);
+CREATE TABLE IF NOT EXISTS fetch_items(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  run_id INTEGER, collected_at TEXT, published_at TEXT, source_name TEXT, source_group TEXT,
+  url TEXT,               -- ссылка на первоисточник
+  title TEXT,
+  status TEXT,            -- scored | duplicate | already_seen | older_than_reference | not_relevant | extract_failed
+  news_id INTEGER, dup_of INTEGER, relevant INTEGER, impact INTEGER, note TEXT
+);
+CREATE TABLE IF NOT EXISTS indicator_runs(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts TEXT, indicator TEXT, source_name TEXT, request_url TEXT,
+  status TEXT,            -- ok | error | no_access | manual | stale | disabled
+  value REAL, unit TEXT, value_date TEXT, error_message TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_fi_url ON fetch_items(url);
+CREATE INDEX IF NOT EXISTS ix_fi_time ON fetch_items(collected_at);
+CREATE INDEX IF NOT EXISTS ix_fr_src ON fetch_runs(source_name, started_at);
+CREATE INDEX IF NOT EXISTS ix_ir_time ON indicator_runs(ts);
 """
 
 
 def connect() -> sqlite3.Connection:
     p = config.path("db")
     p.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(p, timeout=30)
+    con = sqlite3.connect(p, timeout=60)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA journal_mode=WAL")   # чтения журнала не мешают записи сборщиков
     return con
 
 

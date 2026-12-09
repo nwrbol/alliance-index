@@ -21,5 +21,7 @@ def reload() -> dict:
 
 
 def path(key: str) -> Path:
-    """Абсолютный путь из раздела paths."""
+    """Абсолютный путь из раздела paths. Ключ «db» зависит от режима: demo → app_demo.db, live → app_live.db (данные не смешиваются)."""
+    if key == "db":
+        key = "db_live" if load()["mode"] == "live" else "db_demo"
     return ROOT / load()["paths"][key]

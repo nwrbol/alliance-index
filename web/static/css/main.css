@@ -78,3 +78,16 @@ textarea { width: 100%; min-height: 160px; resize: vertical; }
 .sev-mark.high { background: var(--color-risk); } .sev-mark.mid { background: var(--color-warning); }
 .error { color: var(--color-risk); } .ok { color: var(--color-opportunity); }
 .footer { text-align: center; color: var(--color-text-muted); font-size: var(--font-size-small); padding: var(--space-5); }
+
+/* строка состояния и журнал сбора */
+.statusbar { background: var(--color-surface-alt, var(--color-surface)); border-bottom: 1px solid var(--color-border); padding: var(--space-2) var(--space-4); font-size: var(--font-size-small); color: var(--color-text-muted); text-align: center; }
+.warn-banner { background: var(--color-risk); color: var(--color-primary-contrast); }
+.tabs { display: flex; gap: var(--space-2); border-bottom: 1px solid var(--color-border); margin-bottom: var(--space-4); }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: var(--space-3) var(--space-4); font: inherit; cursor: pointer; color: var(--color-text-muted); }
+.tabs button.active { color: var(--color-text); border-bottom-color: var(--color-primary); font-weight: 600; }
+.st { display: inline-block; padding: 1px var(--space-3); border-radius: var(--radius-pill); font-size: var(--font-size-small); font-weight: 600; background: var(--color-neutral); color: var(--color-primary-contrast); white-space: nowrap; }
+.st.ok, .st.scored { background: var(--color-opportunity); } .st.partial, .st.duplicate, .st.stale, .st.manual { background: var(--color-warning); color: var(--color-text); }
+.st.error, .st.robots_denied, .st.no_access, .st.extract_failed { background: var(--color-risk); } .st.disabled, .st.pending, .st.already_seen, .st.older_than_reference, .st.not_relevant, .st.running { background: var(--color-neutral); }
+.pager { display: flex; gap: var(--space-3); align-items: center; margin-top: var(--space-3); }
+.table-wrap { overflow-x: auto; }
+td .note { color: var(--color-text-muted); font-size: var(--font-size-small); }

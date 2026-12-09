@@ -16,11 +16,14 @@
       <a href="/" class="{{ 'active' if active=='index' }}">Главная</a>
       <a href="/feed" class="{{ 'active' if active=='feed' }}">События</a>
       <a href="/check" class="{{ 'active' if active=='check' }}">Проверить новость</a>
+      <a href="/journal" class="{{ 'active' if active=='journal' }}">Журнал</a>
       <a href="/quality" class="{{ 'active' if active=='quality' }}">Качество</a>
       <a href="/settings" class="{{ 'active' if active=='settings' }}">Настройки</a>
     </nav>
   </div></header>
   {% if mode == 'demo' %}<div class="banner">ДЕМО-РЕЖИМ: показаны реальные новости 2020–2021 гг. из собранного набора, показатели — синтетические. «Сегодня» = {{ as_of }}.</div>{% endif %}
+  <div class="banner warn-banner" id="offline-banner" hidden></div>
+  <div class="statusbar" id="statusbar"></div>
   <main>{% block content %}{% endblock %}</main>
   <div class="footer">Прототип. Оценки — на основе эталона новостей (LaBSE + правила), не заменяют решение руководителя.</div>
   <script src="/static/js/api.js"></script>

@@ -32,3 +32,28 @@ function neighborsTable(ns) {
     `<tr><td>${(n.similarity * 100).toFixed(0)}%</td><td>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}<div class="muted small">${esc(n.date || "")}</div></td><td class="${signClass(n.impact)}">${n.impact == null ? "" : signed(n.impact)}</td></tr>`).join("") + "</table>";
 }
 function reviewChip(ev) { return ev.needs_review ? '<span class="chip review" title="Низкая уверенность: стоит проверить вручную">проверить</span>' : ""; }
+
+// Верхняя строка: режим, последний сбор, сколько источников работает; баннер «нет связи».
+function fmtTime(t) { return t ? String(t).replace("T", " ").slice(0, 16) : "—"; }
+async function loadStatus() {
+  try {
+    const s = await api("/api/status");
+    const bar = document.getElementById("statusbar");
+    if (bar) {
+      bar.innerHTML = s.mode === "live"
+        ? `Режим: <b>живой</b> · последний сбор: ${esc(fmtTime(s.last_collect || s.last_success))} · источников работает: ${s.sources_working} из ${s.sources_enabled} · <a href="/journal">журнал сбора</a>`
+        : `Режим: <b>демо</b> · живой сбор выключен · <a href="/journal">журнал</a>`;
+    }
+    const b = document.getElementById("offline-banner");
+    if (b) {
+      b.hidden = !s.offline;
+      if (s.offline) b.textContent = `Нет связи с источниками, показаны последние сохранённые данные от ${fmtTime(s.last_success)}.`;
+    }
+  } catch (e) { /* строка состояния необязательна */ }
+}
+document.addEventListener("DOMContentLoaded", () => { loadStatus(); setInterval(loadStatus, 60000); });
+
+// Ссылка на первоисточник новости (открывается в новой вкладке)
+function sourceLink(e) {
+  return e && e.url && /^https?:/.test(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">первоисточник ↗</a>` : "";
+}

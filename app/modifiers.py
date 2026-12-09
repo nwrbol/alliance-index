@@ -1,24 +1,43 @@
 """Правила-модификаторы: статус события, масштаб (по числам), надёжность источника. Коэффициенты — в config.yaml."""
+import re
+
 from . import config
 from .preprocess import extract_numbers, host_of
 
 
+_KY_PAST = re.compile(r"(?<!\w)\w{3,}?(?:лды|лди|лду|лдү|нды|нди|нду|ндү|ды|ди|ду|дү|ты|ти|ту|тү|жатат|жатышат|жүрдү)(?!\w)")
+_KY_LETTERS = re.compile(r"[ҮүӨөҢң]")
+
+
+def _first(low: str, words: list[str]) -> int:
+    """Позиция самого раннего слова из списка в тексте (или -1)."""
+    hits = [low.find(w) for w in words]
+    hits = [h for h in hits if h >= 0]
+    return min(hits) if hits else -1
+
+
 def status_factor(title: str, text: str) -> tuple[float, str, str]:
     """Принят/введён/закрыт → ×1.0; обсуждается/планируется → ×0.6; отменено/опровергнуто → ×0.
-    Сначала смотрим заголовок (в нём обычно главный факт), потом начало текста."""
+    Сначала смотрим заголовок (в нём обычно главный факт), потом начало текста. Если в одной строке есть и «случилось», и
+    «планируется», решает то слово, что стоит раньше («Золото выросло. Банк предлагает инвестировать» — произошло)."""
     cfg = config.load()["modifiers"]["status"]
     for chunk, planned_words in ((title or "", cfg["planned_words"]), ((text or "")[:600], cfg["planned_words_text"])):
-        low = chunk.lower()
+        low = chunk.lower().replace("ё", "е")
         if any(w in low for w in cfg["cancelled_words"]):
             return cfg["cancelled"], "cancelled", "Событие отменено или опровергнуто: влияние обнуляется"
-        done = any(w in low for w in cfg["done_words"])
-        planned = any(w in low for w in planned_words)
-        if done and not planned:
+        d, p = _first(low, cfg["done_words"]), _first(low, planned_words)
+        if d < 0 and _KY_LETTERS.search(low) and _KY_PAST.search(low):
+            d = _KY_PAST.search(low).start()      # кыргызский глагол в прошедшем времени
+        if d >= 0 and (p < 0 or d < p):
             return cfg["done"], "done", "Событие уже произошло: влияние в полную силу"
-        if planned and not done:
+        if p >= 0:
             cut = round((1 - cfg["planned"]) * 100)
             return cfg["planned"], "planned", f"Событие пока обсуждается или планируется: влияние ослаблено примерно на {cut}%"
     return cfg["done"], "unknown", "Статус события не указан: влияние не корректировалось"
+
+
+STATUS_LABEL = {"done": "уже произошло", "planned": "пока обсуждается или планируется", "cancelled": "отменено или опровергнуто",
+                "unknown": "не указан"}
 
 
 def scale_factor(numbers: list[dict]) -> tuple[float, str]:
