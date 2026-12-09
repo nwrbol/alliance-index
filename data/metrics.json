@@ -2,38 +2,38 @@
   "test": {
     "n": 100,
     "n_relevant": 66,
-    "f1_relevant": 0.9393939393939394,
-    "precision_relevant": 0.9393939393939394,
-    "recall_relevant": 0.9393939393939394,
+    "f1_relevant": 0.9481481481481481,
+    "accuracy_by_group": {
+      "relevant_context": 0.9230769230769231,
+      "hard_negative": 0.782608695652174,
+      "easy_negative": 1.0,
+      "company": 0.9811320754716981
+    },
+    "macro_group_accuracy": 0.9217044235501988,
+    "precision_relevant": 0.927536231884058,
+    "recall_relevant": 0.9696969696969697,
     "confusion_relevant": {
-      "tp": 62,
-      "fp": 4,
-      "fn": 4,
-      "tn": 30
+      "tp": 64,
+      "fp": 5,
+      "fn": 2,
+      "tn": 29
     },
     "recall_big": 0.38461538461538464,
     "n_big": 13,
-    "sign_accuracy": 0.746031746031746,
+    "sign_accuracy": 0.7619047619047619,
     "tone_accuracy": 0.77,
-    "mae_impact": 1.14,
+    "mae_impact": 1.16,
     "mae_categories": {
-      "econ": 0.53,
-      "polit": 0.52,
-      "social": 0.48,
-      "tech": 0.65,
+      "econ": 0.51,
+      "polit": 0.5,
+      "social": 0.47,
+      "tech": 0.67,
       "nature": 0.26
     },
-    "dept_precision": 0.7379310344827587,
-    "dept_recall": 0.5631578947368421,
+    "dept_precision": 0.7152317880794702,
+    "dept_recall": 0.5684210526315789,
     "needs_review_share": 0.28,
     "errors": [
-      {
-        "title": "Таласта сел жүрдү",
-        "true_impact": -1,
-        "pred_impact": 0,
-        "kind": "пропущено (касается, но система сказала «нет»)",
-        "err": 10
-      },
       {
         "title": "Правительство создало фонд по развитию регионов. Centerra туда перечислит $5 млн",
         "true_impact": 0,
@@ -70,10 +70,10 @@
         "err": 10
       },
       {
-        "title": "Новый Налоговый кодекс будет поощрять бизнес внедрять экологические стандарты",
-        "true_impact": 1,
-        "pred_impact": 0,
-        "kind": "пропущено (касается, но система сказала «нет»)",
+        "title": "В четырех селах Баткена больше месяца нет ни поливной, ни питьевой воды",
+        "true_impact": 0,
+        "pred_impact": -1,
+        "kind": "ложное срабатывание",
         "err": 10
       },
       {
@@ -131,37 +131,17 @@
         "pred_impact": -3,
         "kind": "сильная ошибка влияния",
         "err": 6
+      },
+      {
+        "title": "Разработчику Джеруя напомнили о штрафах в $100 тысяч",
+        "true_impact": -3,
+        "pred_impact": 2,
+        "kind": "сильная ошибка влияния",
+        "err": 5
       }
     ]
   },
   "grid": [
-    {
-      "k": 7,
-      "min_similarity": 0.55,
-      "weight_power": 6,
-      "f1_relevant": 0.8904593639575971,
-      "mae_impact": 0.6305084745762712,
-      "recall_big": 0.5454545454545454,
-      "objective": 1.3098122144968882
-    },
-    {
-      "k": 10,
-      "min_similarity": 0.55,
-      "weight_power": 6,
-      "f1_relevant": 0.889679715302491,
-      "mae_impact": 0.6305084745762712,
-      "recall_big": 0.5454545454545454,
-      "objective": 1.3090325658417823
-    },
-    {
-      "k": 5,
-      "min_similarity": 0.55,
-      "weight_power": 6,
-      "f1_relevant": 0.8785714285714286,
-      "mae_impact": 0.6338983050847458,
-      "recall_big": 0.5454545454545454,
-      "objective": 1.2972463130090248
-    },
     {
       "k": 7,
       "min_similarity": 0.45,
@@ -169,7 +149,18 @@
       "f1_relevant": 0.8918032786885246,
       "mae_impact": 0.7016949152542373,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2969188410922226
+      "macro_group_accuracy": 0.9116960431087909,
+      "objective": 3.140203691730071
+    },
+    {
+      "k": 7,
+      "min_similarity": 0.25,
+      "weight_power": 6,
+      "f1_relevant": 0.888888888888889,
+      "mae_impact": 0.7016949152542373,
+      "recall_big": 0.5454545454545454,
+      "macro_group_accuracy": 0.9094437908565386,
+      "objective": 3.133446934973314
     },
     {
       "k": 7,
@@ -178,25 +169,18 @@
       "f1_relevant": 0.888888888888889,
       "mae_impact": 0.7016949152542373,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2940044512925868
+      "macro_group_accuracy": 0.9094437908565386,
+      "objective": 3.133446934973314
     },
     {
-      "k": 5,
-      "min_similarity": 0.35,
+      "k": 7,
+      "min_similarity": 0.55,
       "weight_power": 6,
-      "f1_relevant": 0.883720930232558,
-      "mae_impact": 0.6847457627118644,
+      "f1_relevant": 0.8904593639575971,
+      "mae_impact": 0.6305084745762712,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2922263231447304
-    },
-    {
-      "k": 5,
-      "min_similarity": 0.45,
-      "weight_power": 6,
-      "f1_relevant": 0.883720930232558,
-      "mae_impact": 0.6847457627118644,
-      "recall_big": 0.5454545454545454,
-      "objective": 1.2922263231447304
+      "macro_group_accuracy": 0.9035015388493819,
+      "objective": 3.1298574670874366
     },
     {
       "k": 10,
@@ -205,7 +189,28 @@
       "f1_relevant": 0.8881578947368421,
       "mae_impact": 0.7186440677966102,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2898836266320655
+      "macro_group_accuracy": 0.9066435751725297,
+      "objective": 3.1216564574128123
+    },
+    {
+      "k": 10,
+      "min_similarity": 0.55,
+      "weight_power": 6,
+      "f1_relevant": 0.889679715302491,
+      "mae_impact": 0.6305084745762712,
+      "recall_big": 0.5454545454545454,
+      "macro_group_accuracy": 0.9007013231653729,
+      "objective": 3.1214568200354096
+    },
+    {
+      "k": 10,
+      "min_similarity": 0.25,
+      "weight_power": 6,
+      "f1_relevant": 0.8852459016393444,
+      "mae_impact": 0.7186440677966102,
+      "recall_big": 0.5454545454545454,
+      "macro_group_accuracy": 0.9043913229202775,
+      "objective": 3.1148997006560557
     },
     {
       "k": 10,
@@ -214,39 +219,53 @@
       "f1_relevant": 0.8852459016393444,
       "mae_impact": 0.7186440677966102,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2869716335345678
+      "macro_group_accuracy": 0.9043913229202775,
+      "objective": 3.1148997006560557
     },
     {
       "k": 5,
-      "min_similarity": 0.55,
-      "weight_power": 3,
-      "f1_relevant": 0.8692579505300353,
-      "mae_impact": 0.6745762711864407,
+      "min_similarity": 0.25,
+      "weight_power": 6,
+      "f1_relevant": 0.883720930232558,
+      "mae_impact": 0.6847457627118644,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2797972417472925
+      "macro_group_accuracy": 0.9018515211674948,
+      "objective": 3.114059956414657
     },
     {
       "k": 5,
       "min_similarity": 0.35,
-      "weight_power": 3,
-      "f1_relevant": 0.8721311475409835,
-      "mae_impact": 0.7288135593220338,
+      "weight_power": 6,
+      "f1_relevant": 0.883720930232558,
+      "mae_impact": 0.6847457627118644,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2718229811311221
+      "macro_group_accuracy": 0.9018515211674948,
+      "objective": 3.114059956414657
     },
     {
       "k": 5,
       "min_similarity": 0.45,
-      "weight_power": 3,
-      "f1_relevant": 0.8721311475409835,
-      "mae_impact": 0.7288135593220338,
+      "weight_power": 6,
+      "f1_relevant": 0.883720930232558,
+      "mae_impact": 0.6847457627118644,
       "recall_big": 0.5454545454545454,
-      "objective": 1.2718229811311221
+      "macro_group_accuracy": 0.9018515211674948,
+      "objective": 3.114059956414657
+    },
+    {
+      "k": 5,
+      "min_similarity": 0.55,
+      "weight_power": 6,
+      "f1_relevant": 0.8785714285714286,
+      "mae_impact": 0.6338983050847458,
+      "recall_big": 0.5454545454545454,
+      "macro_group_accuracy": 0.8914047646558334,
+      "objective": 3.0928891784050965
     }
   ],
   "params": {
     "k": 7,
-    "min_similarity": 0.55,
+    "min_similarity": 0.45,
     "weight_power": 6
   },
   "big_event_abs_impact": 4,

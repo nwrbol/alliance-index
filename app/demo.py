@@ -11,6 +11,7 @@ def load(scorer: Scorer, force: bool = False) -> dict:
     cfg = config.load()["demo"]
     with db.session() as con:
         if not force and db.get_meta(con, "demo_loaded") == "1":
+            index.rebuild(con, cfg["start"], cfg["end"])  # веса/масштаб могли измениться в config.yaml
             return {"skipped": True}
         con.executescript("DELETE FROM contributions; DELETE FROM index_history; DELETE FROM indicators; "
                           "DELETE FROM neighbors; DELETE FROM scores; DELETE FROM news;")

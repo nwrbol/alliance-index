@@ -61,7 +61,15 @@ def metrics(rows, preds):
         t = {d for d in r["departments"].split(";") if d}
         q = {d for d in x["departments"].split(";") if d}
         dtp += len(t & q); dpred += len(q); dtrue += len(t)
-    return {"n": n, "n_relevant": sum(y), "f1_relevant": f1, "precision_relevant": prec, "recall_relevant": rec,
+    groups = {}
+    for r, x in zip(rows, preds):
+        g = r.get("group", "")
+        a = groups.setdefault(g, [0, 0])
+        a[0] += int(r["relevant"] == x["relevant"])
+        a[1] += 1
+    acc_by_group = {g: a[0] / a[1] for g, a in groups.items()}
+    macro = float(np.mean(list(acc_by_group.values()))) if acc_by_group else 0.0
+    return {"n": n, "n_relevant": sum(y), "f1_relevant": f1, "accuracy_by_group": acc_by_group, "macro_group_accuracy": macro, "precision_relevant": prec, "recall_relevant": rec,
             "confusion_relevant": {"tp": tp, "fp": fp, "fn": fn, "tn": tn},
             "recall_big": (caught / len(bigs)) if bigs else None, "n_big": len(bigs),
             "sign_accuracy": sign_acc, "tone_accuracy": tone_acc, "mae_impact": mae, "mae_categories": mae_cat,
@@ -71,7 +79,8 @@ def metrics(rows, preds):
 
 def objective(m):
     o = config.load()["evaluate"]["objective"]
-    return o["recall_big"] * (m["recall_big"] or 0) + o["f1_relevant"] * m["f1_relevant"] + o["mae_impact"] * m["mae_impact"]
+    return (o["recall_big"] * (m["recall_big"] or 0) + o["macro_group_accuracy"] * m["macro_group_accuracy"]
+            + o["mae_impact"] * m["mae_impact"])
 
 
 def errors(rows, preds, top=15):
@@ -111,7 +120,8 @@ def main():
             P = params({"k": k, "min_similarity": ms, "weight_power": wp})
             m = metrics(ref.rows, predict(scorer, ref.rows, ref_vecs, P, excl))
             grid.append({"k": k, "min_similarity": ms, "weight_power": wp, "f1_relevant": m["f1_relevant"],
-                         "mae_impact": m["mae_impact"], "recall_big": m["recall_big"], "objective": objective(m)})
+                         "mae_impact": m["mae_impact"], "recall_big": m["recall_big"],
+                         "macro_group_accuracy": m["macro_group_accuracy"], "objective": objective(m)})
         grid.sort(key=lambda g: -g["objective"])
         best = {k: grid[0][k] for k in ("k", "min_similarity", "weight_power")}
         print("Лучшие параметры (кросс-валидация по эталону):", best)
