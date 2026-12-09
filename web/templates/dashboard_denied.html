@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Раздел для руководства и аналитиков{% endblock %}
+{% block content %}
+<div class="page-head"><div class="eyebrow">Дашборды</div></div>
+<section class="card dash-denied" id="dash-denied">
+  <h1>Раздел для руководства и аналитиков</h1>
+  <p class="muted">Для роли «{{ role_name }}» этот раздел не нужен: здесь свод цифр и графиков за длинные периоды. Выберите другую роль, чтобы открыть его. Логинов в системе нет — это не защита, а чистота интерфейса.</p>
+  <form method="get" class="actions">
+    {% for r in roles if r.id in dashboard_roles %}<button class="btn" type="submit" name="role" value="{{ r.id }}">Открыть как «{{ r.name }}»</button>{% endfor %}
+    <a class="btn ghost" href="/?role={{ role }}">Вернуться на главную</a>
+  </form>
+</section>
+{% endblock %}

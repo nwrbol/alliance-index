@@ -18,3 +18,4 @@ design/*/assets/texture-*.png
 # локальная модель оценки: сервер llama.cpp и кэш ответов (ставятся scripts/setup_llm.py)
 llm/
 data/llm_cache.jsonl
+data/archive.db*

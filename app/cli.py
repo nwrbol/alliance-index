@@ -59,11 +59,17 @@ def main(argv=None) -> int:
     co = sub.add_parser("collect-once", help="один живой цикл: каждый включённый источник по одному разу (проверка сбора)")
     co.add_argument("--only", help="часть названия источника")
     sub.add_parser("queue", help="обработать очередь оценки (новости, которые ждут модель)")
+    sub.add_parser("rebuild-index-history", help="пересчитать архив для дашбордов: индекс по дням за архивные новости (та же функция index.compute)")
     a = ap.parse_args(argv)
     if a.cmd == "collect-once":
         return collect_once(a.only)
     if a.cmd == "queue":
         return run_queue()
+    if a.cmd == "rebuild-index-history":
+        from . import dashboard
+        r = dashboard.rebuild_archive(progress=lambda d: print(f"  посчитано дней: {d}", flush=True))
+        print(f"Архив: {r['news']} новостей, индекс по дням {r['from']} … {r['to']} ({r['days']} дней) -> {r['path']}")
+        return 0
     return score_file(a.input, a.output)
 
 

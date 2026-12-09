@@ -4,4 +4,4 @@
 <a class="back" href="/feed">← К ленте событий</a>
 <div id="event" data-id="{{ event_id }}"><p class="muted">Загрузка…</p></div>
 {% endblock %}
-{% block scripts %}<script src="/static/js/feed.js"></script><script>window.addEventListener("DOMContentLoaded", renderEventPage);</script>{% endblock %}
+{% block scripts %}<script src="/static/js/feed.js?v={{ static_v }}"></script><script>window.addEventListener("DOMContentLoaded", renderEventPage);</script>{% endblock %}

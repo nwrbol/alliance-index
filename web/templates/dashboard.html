@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Дашборды{% endblock %}
+{% block content %}
+<div class="dash role-dash-{{ role }}" id="dash" data-role="{{ role }}">
+<div class="page-head dash-head">
+  <div><div class="eyebrow">Дашборды · {{ role_name }}</div><h1>Дашборды</h1></div>
+  <a class="btn ghost" href="/quality">Методика и качество →</a>
+</div>
+
+<div class="dash-top">
+  <div class="tabs" id="dataset-switch" role="group" aria-label="Набор данных"></div>
+  <div class="dash-dataset-label" id="dataset-label" aria-live="polite"></div>
+</div>
+<div class="banner dash-hint" id="dash-hint" hidden></div>
+
+<button type="button" class="btn ghost dash-filters-toggle" id="filters-toggle" aria-expanded="false">Фильтры</button>
+<section class="dash-filters" id="dash-filters" aria-label="Срезы">
+  <div class="dash-slice">
+    <div class="dash-slice-title">Период</div>
+    <div class="period-presets" id="period-presets">
+      <button type="button" data-p="7">7 дней</button><button type="button" data-p="30">30 дней</button><button type="button" data-p="90">квартал</button>
+      <button type="button" data-p="365">год</button><button type="button" data-p="all">весь период</button>
+    </div>
+    <div class="dash-dates"><input type="date" id="f-from" aria-label="С даты"><span class="muted">—</span><input type="date" id="f-to" aria-label="По дату"></div>
+  </div>
+  <div class="dash-slice"><div class="dash-slice-title">Категория риска</div><div class="chip-row" id="f-cat"></div></div>
+  <div class="dash-slice dash-slice-wide"><div class="dash-slice-title">Подразделение</div>
+    <details class="dept-pick" id="f-dept"><summary id="f-dept-summary">Все службы</summary><div class="dept-pick-list" id="f-dept-list"></div></details></div>
+  {% if role == "analyst" %}
+  <div class="dash-slice"><div class="dash-slice-title">Тон</div><div class="chip-row" id="f-tone"></div></div>
+  <div class="dash-slice"><div class="dash-slice-title">Источник</div>
+    <details class="dept-pick" id="f-source"><summary id="f-source-summary">Все источники</summary><div class="dept-pick-list" id="f-source-list"></div></details></div>
+  <div class="dash-slice"><div class="dash-slice-title">Язык</div><div class="chip-row" id="f-lang"></div></div>
+  {% endif %}
+  <div class="dash-slice dash-slice-checks">
+    <label class="check"><input type="checkbox" id="f-critical"> только критические</label>
+    {% if role == "analyst" %}<label class="check"><input type="checkbox" id="f-irrelevant"> показать и нерелевантные</label>{% endif %}
+  </div>
+</section>
+<div class="dash-chips" id="dash-chips" aria-label="Активные срезы"></div>
+
+<div class="dash-blocks" id="dash-blocks">
+  <section class="kpi-panel" id="kpi-panel" aria-label="Ключевые цифры"></section>
+
+  <section class="card dash-block dash-wide" id="blk-index">
+    <h2>Индекс компании <span class="muted small" id="index-sub"></span>
+      {% if role == "analyst" %}<span class="overlay-switch small" id="overlay-switch">Наложить:
+        <label class="check"><input type="radio" name="overlay" value="" checked> нет</label>
+        <label class="check"><input type="radio" name="overlay" value="gold"> цена золота</label>
+        <label class="check"><input type="radio" name="overlay" value="usdkgs"> курс USD/KGS</label></span>{% endif %}
+    </h2>
+    <div class="chart-box dash-index-box"><canvas id="chart-index"></canvas></div>
+    <p class="small muted" id="index-note"></p>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+
+  <section class="card dash-block dash-wide" id="blk-heat">
+    <h2>Нагрузка на подразделения <span class="heat-switch small" id="heat-switch">
+      <button type="button" data-h="neg" class="active">Сумма негативного влияния</button><button type="button" data-h="count">Число новостей</button></span></h2>
+    <div class="heatmap-wrap"><div class="heatmap" id="heatmap" role="table" aria-label="Нагрузка на подразделения по периодам"></div></div>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+
+  <section class="card dash-block" id="blk-risk">
+    <h2>Профиль рисков <span class="muted small">средний балл 0–5</span></h2>
+    <div class="chart-box dash-small"><canvas id="chart-risk"></canvas></div>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+  {% if role == "analyst" %}
+  <section class="card dash-block" id="blk-tone">
+    <h2>Новости по тону во времени</h2>
+    <div class="chart-box dash-small"><canvas id="chart-tone"></canvas></div>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+  <section class="card dash-block" id="blk-impact">
+    <h2>Распределение влияния <span class="muted small">−5…+5</span></h2>
+    <div class="chart-box dash-small"><canvas id="chart-impact"></canvas></div>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+  <section class="card dash-block" id="blk-sources">
+    <h2>Источники <span class="muted small">топ-10, цвет — средний тон</span></h2>
+    <div class="chart-box dash-small"><canvas id="chart-sources"></canvas></div>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+  <section class="card dash-block" id="blk-lang">
+    <h2>Языки</h2>
+    <div class="chart-box dash-tiny"><canvas id="chart-lang"></canvas></div>
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+  {% endif %}
+
+  <section class="card light dash-block dash-wide" id="blk-table">
+    <h2><span id="table-title">{% if role == "analyst" %}Новости выборки{% else %}Главные события периода{% endif %}</span>
+      {% if role == "analyst" %}<a class="btn ghost" id="csv-link" href="/api/dashboard/items.csv">Выгрузить CSV</a>{% endif %}</h2>
+    <p class="small muted" id="table-count"></p>
+    <div class="table-wrap" id="items-box"></div>
+    {% if role == "analyst" %}<div class="pager" id="pager"></div>{% endif %}
+    <div class="dash-empty" hidden>Нет данных по выбранным фильтрам</div>
+  </section>
+</div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/js/dashboard.js?v={{ static_v }}"></script>
+{% endblock %}

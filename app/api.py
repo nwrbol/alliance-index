@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import config, db, demo, departments as deps, digest, index, roles, indicators, journal, live, llm_server, scheduler, scoring_queue
+from . import config, dashboard, db, demo, departments as deps, digest, index, roles, indicators, journal, live, llm_server, scheduler, scoring_queue
 from .llm_client import Client, ModelBadOutput, ModelUnavailable
 from .llm_core import Scorer, flat
 
@@ -35,6 +35,7 @@ async def lifespan(app: FastAPI):
             live.refresh_index()
         except Exception:
             pass
+    threading.Thread(target=dashboard.ensure_archive, daemon=True, name="archive-build").start()   # архив для дашбордов: строится один раз
     scheduler.start(app.state.scorer)
     scoring_queue.start(app.state.scorer)   # фоновая очередь: новости ждут модель и оцениваются по одной
     yield
@@ -52,15 +53,28 @@ def as_of() -> str:
     return datetime.now().date().isoformat()
 
 
+_sv = {"t": 0.0, "v": 0}
+
+
+def static_version() -> int:
+    """Версия статики = время изменения самого свежего js/css: браузер не держит старый скрипт после обновления сайта."""
+    import time
+    if time.time() - _sv["t"] > 5:
+        _sv.update(t=time.time(), v=int(max((p.stat().st_mtime for ext in ("js", "css") for p in (WEB / "static").glob(f"**/*.{ext}")), default=0)))
+    return _sv["v"]
+
+
 def page(request: Request, name: str, role_aware: bool = True, **ctx):
     """HTML-страница. role_aware=False (журнал) — страница от роли не зависит и переключателя ролей на ней нет."""
     cfg = config.load()
     role = roles.get_role(request) if role_aware else None
-    base = {"mode": cfg["mode"], "as_of": as_of(), "zones": cfg["index"]["zones"], "cat_labels": CAT_LABELS,
+    base = {"static_v": static_version(), "mode": cfg["mode"], "as_of": as_of(), "zones": cfg["index"]["zones"], "cat_labels": CAT_LABELS,
             "marker": cfg["index"]["event_marker_abs_impact"], "marker_mid": cfg["index"]["review_marker_abs_impact"],
             "role": role, "role_switch": role_aware, "roles": roles.public_roles() if role_aware else [],
             "role_name": roles.load_roles()["roles"][role]["name"] if role else "", "role_texts": roles.load_roles()["texts"],
             "index_weights": {"news": cfg["index"]["news_weight"], "indicators": cfg["index"]["indicators_weight"]},
+            "dashboard_roles": roles.load_roles()["dashboard_roles"], "dashboard_allowed": role in roles.load_roles()["dashboard_roles"],
+            "default_role": roles.default_role(),
             "worker_labels": roles.load_roles()["worker_status"]["labels"], "worker_hours": roles.load_roles()["worker_window_hours"],
             "worker_topics": [{"id": t["id"], "name": t["name"]} for t in roles.load_roles()["worker_topics"]]}
     resp = templates.TemplateResponse(request, name, {**base, **ctx})
@@ -91,9 +105,21 @@ def p_check(request: Request):
     return page(request, "check.html", active="check", batch_limit=config.load()["llm_core"]["queue"]["batch_limit"])
 
 
+def _gated(request: Request, name: str, active: str, **ctx):
+    """Раздел для ролей из dashboard_roles; остальным — плашка с кнопками переключения (не защита, логинов нет)."""
+    if roles.get_role(request) not in roles.load_roles()["dashboard_roles"]:
+        return page(request, "dashboard_denied.html", active=active)
+    return page(request, name, active=active, **ctx)
+
+
 @app.get("/quality", response_class=HTMLResponse)
 def p_quality(request: Request):
-    return page(request, "quality.html", active="quality")
+    return _gated(request, "quality.html", "quality")
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def p_dashboard(request: Request):
+    return _gated(request, "dashboard.html", "dashboard")
 
 
 @app.get("/journal", response_class=HTMLResponse)
@@ -362,6 +388,23 @@ def api_worker_topics():
     rows = _query_events(since=(now - timedelta(hours=cfg["worker_window_hours"] + 24)).date().isoformat())
     return {"tiles": roles.worker_topics(rows, now), "warning": roles.worker_warning(rows, now), "window_hours": cfg["worker_window_hours"],
             "disclaimer": cfg["texts"]["worker_disclaimer"], "status_labels": cfg["worker_status"]["labels"]}
+
+
+@app.get("/api/dashboard")
+def api_dashboard(request: Request):
+    """Дашборд одним ответом: плитки, ряды графиков, значения срезов, шаг времени, подпись набора. От роли не зависит."""
+    return dashboard.payload(dict(request.query_params), as_of())
+
+
+@app.get("/api/dashboard/items")
+def api_dashboard_items(request: Request, sort: str = "", order: str = "", page: int = 1, limit: int = 0):
+    return dashboard.items_page(dict(request.query_params), as_of(), sort=sort, page=page, order=order, limit=min(max(limit, 0), 100))
+
+
+@app.get("/api/dashboard/items.csv")
+def api_dashboard_items_csv(request: Request):
+    body = dashboard.items_csv(dict(request.query_params), as_of())
+    return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="dashboard_items.csv"'})
 
 
 @app.get("/api/departments/summary")

@@ -328,3 +328,85 @@ details summary { cursor: pointer; font-size: var(--font-size-caption); font-wei
 @media (max-width: 520px) {
   .role-worker .event .head { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 }
+
+/* ---------- Дашборды (BI): срезы, плитки KPI, графики, тепловая карта, таблица (только токены фирменного стиля) */
+.dash-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; }
+.dash-top { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.dash-top .tabs { margin-bottom: 0; }
+.dash-dataset-label { font-size: var(--font-size-small); color: var(--color-text-muted); }
+.dash-dataset-label b { color: var(--color-text); }
+.dash-hint { border-radius: var(--radius-small); margin-bottom: var(--space-3); }
+.dash-filters { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-5); align-items: flex-start; background: var(--color-surface-alt); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5); margin-bottom: var(--space-3); }
+.dash-slice { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.dash-slice-title { font-size: var(--font-size-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); }
+.dash-slice-checks { gap: var(--space-2); justify-content: flex-end; align-self: stretch; }
+.period-presets, .chip-row, .heat-switch { display: flex; gap: var(--space-1); flex-wrap: wrap; }
+.period-presets button, .chipbtn, .heat-switch button { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: 7px 12px; cursor: pointer; font: inherit; font-size: var(--font-size-small); color: var(--color-text); transition: background .3s var(--ease), color .3s var(--ease); }
+.period-presets button:hover, .chipbtn:hover, .heat-switch button:hover { background: var(--color-warning-soft); }
+.period-presets button.on, .chipbtn.on, .heat-switch button.active { background: var(--color-primary); color: var(--color-primary-contrast); border-color: var(--color-primary); }
+.dash-dates { display: flex; align-items: center; gap: var(--space-2); }
+.dash-dates input { padding: 6px 10px; }
+.dept-pick { position: relative; }
+.dept-pick summary { cursor: pointer; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: 7px 14px; font-size: var(--font-size-small); list-style: none; min-width: 170px; }
+.dept-pick-list { position: absolute; z-index: 20; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-small); padding: var(--space-3); margin-top: var(--space-1); max-height: 320px; overflow: auto; min-width: 280px; display: grid; gap: var(--space-1); }
+.dash-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); min-height: 8px; }
+.dchip { background: var(--color-warning-soft); border: 0; border-radius: var(--radius-pill); padding: 6px 12px; font: inherit; font-size: var(--font-size-small); cursor: pointer; color: var(--color-text); }
+.dchip:hover { background: var(--color-warning); }
+.dreset { padding: 6px 14px; font-size: var(--font-size-small); }
+.dash-filters-toggle { display: none; margin-bottom: var(--space-3); }
+
+.dash-blocks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); transition: opacity .3s var(--ease); }
+.dash-blocks.loading { opacity: .55; pointer-events: none; }
+.dash-blocks > .dash-wide, .dash-blocks > .kpi-panel { grid-column: 1 / -1; }
+.dash-block { min-width: 0; position: relative; }
+.dash-block h2 { align-items: center; }
+.dash-small { height: 260px; }
+.dash-tiny { height: 160px; }
+.dash-index-box { height: 340px; }
+.dash-empty { display: none; padding: var(--space-6) var(--space-4); text-align: center; color: var(--color-text-muted); }
+.dash-block.empty > .chart-box, .dash-block.empty > .heatmap-wrap, .dash-block.empty > .table-wrap, .dash-block.empty > .pager, .dash-block.empty > .small { display: none; }
+.dash-block.empty > .dash-empty { display: block; }
+.overlay-switch { display: inline-flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; text-transform: none; letter-spacing: 0; }
+
+.kpi-panel { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1px; background: var(--color-surface-dark); color: var(--color-primary-contrast); border-radius: var(--radius-card); padding: var(--space-5); gap: var(--space-4); }
+.kpi { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.kpi.clickable { cursor: pointer; }
+.kpi.clickable:hover .kval { text-decoration: underline; text-decoration-color: var(--color-accent); }
+.klabel { font-size: var(--font-size-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-faint); }
+.kval { font-family: var(--font-number); font-size: 40px; font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; }
+.kval.small { font-family: var(--font-base); font-size: 20px; line-height: 1.2; letter-spacing: 0; }
+.kval.zone-good { color: var(--zone-good); } .kval.zone-warn { color: var(--zone-warn); } .kval.zone-bad { color: var(--zone-bad); }
+.ksub { font-size: var(--font-size-caption); color: var(--color-text-faint); line-height: 1.35; }
+.kdelta.up { color: var(--color-opportunity); } .kdelta.down { color: var(--color-warning); }
+.kpi .ksub b { color: var(--color-primary-contrast); }
+
+.heatmap-wrap { overflow-x: auto; }
+.heatmap { display: grid; grid-template-columns: 230px repeat(var(--cols, 12), minmax(16px, 1fr)); gap: 2px; min-width: 640px; }
+.hm-corner { }
+.hm-col { font-size: 10px; color: var(--color-text-muted); white-space: nowrap; overflow: visible; min-height: 14px; }
+.hm-name { text-align: left; background: none; border: 0; padding: 2px 6px 2px 0; font: inherit; font-size: 12px; color: var(--color-text); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-name.on { font-weight: 600; text-decoration: underline; text-decoration-color: var(--color-accent); }
+.hm-cell { height: 20px; border: 0; border-radius: 3px; cursor: pointer; padding: 0; }
+.hm-cell:hover { outline: 2px solid var(--color-primary); }
+.heat-switch button { padding: 5px 10px; font-size: var(--font-size-caption); text-transform: none; letter-spacing: 0; }
+.dash-denied { max-width: 720px; }
+
+@media (max-width: 1100px) { .dash-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kpi-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 767px) {
+  .dash-blocks { grid-template-columns: 1fr; }
+  .kpi-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-4); }
+  .kval { font-size: 30px; }
+  .dash-filters-toggle { display: inline-flex; }
+  .dash-filters { display: none; flex-direction: column; }
+  .dash-filters.open { display: flex; }
+  .dash-index-box { height: 260px; }
+  .heatmap { grid-template-columns: 150px repeat(var(--cols, 12), minmax(14px, 1fr)); }
+}
+
+/* Дашборды: у Руководства только графики 1–3 — тепловая карта и профиль рисков рядом; таблица на узком экране прокручивается внутри блока */
+@media (min-width: 1101px) {
+  .role-dash-management #blk-heat { grid-column: span 2; }
+  .role-dash-management #blk-risk { grid-column: span 1; }
+}
+.dash .table-wrap { overflow-x: auto; }
+@media (max-width: 767px) { .dash .jt { min-width: 720px; } }
