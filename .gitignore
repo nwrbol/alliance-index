@@ -14,3 +14,7 @@ data/app_live.db*
 # тяжёлые растровые материалы дизайн-системы (лежат локально, исходный архив у организаторов)
 design/*/assets/hero-bg.jpg
 design/*/assets/texture-*.png
+
+# локальная модель оценки: сервер llama.cpp и кэш ответов (ставятся scripts/setup_llm.py)
+llm/
+data/llm_cache.jsonl

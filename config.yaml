@@ -238,3 +238,76 @@ evaluate:
   k_grid: [5, 7, 10]
   min_similarity_grid: [0.25, 0.35, 0.45, 0.55]
   weight_power_grid: [1, 3, 4, 6]
+
+# =====================================================================================================================
+# Ядро оценки новостей — локальная модель Qwen3.5 (llama.cpp, llama-server). Уровень 1 кейса.
+# Модель читает новость и заполняет оценку по схеме кейса; примеры из эталона подбирает BM25 (без нейросети).
+# =====================================================================================================================
+llm_core:
+  backend: llama_server
+  base_url: http://127.0.0.1:8081/v1
+  host: 127.0.0.1
+  port: 8081
+  server_bin: llm/bin/llama-server           # на Windows добавляется .exe
+  llama_cpp_build: "b13104"                   # номер сборки llama.cpp, проверенной с Qwen3.5 (2026-12-09)
+  llama_variant: cpu                          # cpu | vulkan (видеокарта без CUDA); сервер и модель от варианта не зависят
+  llama_cpp_assets:                           # готовые сборки с GitHub: ggml-org/llama.cpp, релиз <llama_cpp_build>; SHA-256 с страницы релиза
+    windows-cpu:    {file: llama-b13104-bin-win-cpu-x64.zip,       sha256: b790121a6b2ef6c3d7fc5e8ac5359fc83cb81d25f35bd30af8d7c152900d996f}
+    windows-vulkan: {file: llama-b13104-bin-win-vulkan-x64.zip,    sha256: 7cf7731737e2dcd2e60ec1488364a3222a61e34e5b731ae915e9c40da1a72b8f}
+    linux-cpu:      {file: llama-b13104-bin-ubuntu-x64.tar.gz,     sha256: 6d197378e438f8f56df49dfde11c24bac0a5b675f626a391ecf661002854b68d}
+    linux-vulkan:   {file: llama-b13104-bin-ubuntu-vulkan-x64.tar.gz, sha256: 62d9ba61d52a9a01ac2e7e89a56bab5a0c9658f0650f3e51a628252e1b545fe4}
+  model_name: Qwen3.5-4B                      # так модель подписана на сайте
+  model_repo: bartowski/Qwen_Qwen3.5-4B-GGUF  # instruct-версия, только текст (без mmproj), Apache 2.0
+  model_file: Qwen_Qwen3.5-4B-Q4_K_M.gguf
+  model_sha256: "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983"
+  model_dir: models/qwen
+  ctx_size: 8192
+  threads: 0                                  # 0 = авто (число физических ядер)
+  gpu_layers: 0                               # 0 = только процессор; для варианта vulkan поставьте 99
+  temperature: 0.0
+  top_p: 1.0
+  seed: 42
+  max_tokens: 400
+  timeout_seconds: 240                        # ответ на CPU занимает десятки секунд; сверх этого считаем сервер недоступным
+  retries: 2                                  # повторов при невалидном ответе
+  k_examples: 5                               # примеров из эталона в подсказке
+  min_examples: 3                             # меньше подходящих — добираем из постоянного набора
+  fewshot_core: data/fewshot_core.csv         # постоянный набор разнообразных примеров (из эталона)
+  example_text_chars: 260                     # сколько текста примера (1–2 предложения) кладём в подсказку
+  text_chars: 1500                            # сколько текста новости отдавать модели
+  startup_timeout: 180                        # сколько ждём /health после запуска llama-server
+  prompt_version: "v1"                        # меняется при правке app/prompts/system_ru.txt или схемы: сбрасывает кэш ответов
+  cache: data/llm_cache.jsonl                 # кэш ответов: хеш(новость + модель + версия подсказки + примеры)
+  consistency:
+    max_impact_over_category: 1               # |impact| больше максимальной категории + 1 → needs_review (правило разметки эталона)
+    review_status_abs_impact: 4               # «обсуждают/планируют» при |impact| ≥ этого → needs_review (не урезаем молча)
+    high_confidence_agreement: 0.8            # доля примеров, согласных с ответом модели по «касается» и знаку → confidence high
+  guard:                                      # защита от грубых ошибок модели (маркеры из раздела rules)
+    critical: true                            # маркеры критических событий (поджог, захват, ограбление…)
+    reversal: true                            # маркеры разворота (снят карантин, возобновлены работы…)
+    gate: false                               # блокировки «другой регион / чужая компания / благотворительность» поверх ответа модели
+  queue:
+    poll_seconds: 3                           # как часто фоновый поток смотрит очередь
+    max_attempts: 3                           # столько раз новость получает невалидный ответ — статус «ошибка модели»
+    batch_limit: 25                           # «Проверить новость»: максимум строк CSV за раз (на CPU каждая — десятки секунд)
+
+retrieval:                                    # подбор примеров из эталона вместо LaBSE
+  method: bm25
+  stemmer: russian
+  min_score: 0.0
+  query_text_chars: 600                       # сколько текста новости идёт в запрос (заголовок берётся целиком и дважды)
+  doc_text_chars: 1500
+  title_weight: 2                             # во сколько раз заголовок «весит» больше текста (повтор токенов)
+
+dedup:                                        # склейка дублей без нейросети
+  title_ratio: 90                             # rapidfuzz, % сходства заголовков
+  text_jaccard: 0.45                          # сходство текстов по шинглам из основ слов (пересказы разных СМИ совпадают слабо: порог консервативный)
+  shingle_words: 2
+  text_chars: 1200
+  window_days: 3
+
+prefilter:                                    # отсев явного шума до модели; консервативный: сомнительное идёт в модель
+  enabled: true
+  skip_sections: [sport, sports, show, showbiz, culture, kultura, shou-biznes]
+  skip_keywords: [футбол, хоккей, баскетбол, волейбол, матч, чемпионат, олимпиад, сборн, турнир, спортсмен, боксер, дзюдо, джиу-джитсу, певиц, певец,
+                  актер, актриса, концерт, клип, сериал, фильм, кино, фестивал, гороскоп, свадьб, ресторан, шоу, театр, медал, мисс\b]
