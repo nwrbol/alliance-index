@@ -7,12 +7,12 @@ def status_factor(title: str, text: str) -> tuple[float, str, str]:
     """Принят/введён/закрыт → ×1.0; обсуждается/планируется → ×0.6; отменено/опровергнуто → ×0.
     Сначала смотрим заголовок (в нём обычно главный факт), потом начало текста."""
     cfg = config.load()["modifiers"]["status"]
-    for chunk in (title or "", (text or "")[:600]):
+    for chunk, planned_words in ((title or "", cfg["planned_words"]), ((text or "")[:600], cfg["planned_words_text"])):
         low = chunk.lower()
         if any(w in low for w in cfg["cancelled_words"]):
             return cfg["cancelled"], "cancelled", "Событие отменено или опровергнуто: влияние обнуляется"
         done = any(w in low for w in cfg["done_words"])
-        planned = any(w in low for w in cfg["planned_words"])
+        planned = any(w in low for w in planned_words)
         if done and not planned:
             return cfg["done"], "done", "Событие уже произошло: влияние в полную силу"
         if planned and not done:
