@@ -1,118 +1,5618 @@
 {
+  "label": "Qwen3.5-4B + правила (после замены LaBSE)",
+  "model": "Qwen3.5-4B",
+  "model_file": "Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+  "llama_cpp_build": "b13104",
+  "prompt_version": "v1",
   "test": {
     "n": 100,
     "n_relevant": 66,
-    "f1_relevant": 0.9705882352941176,
+    "f1_relevant": 0.962962962962963,
     "accuracy_by_group": {
-      "relevant_context": 1.0,
+      "relevant_context": 0.9230769230769231,
       "hard_negative": 0.8260869565217391,
       "easy_negative": 1.0,
       "company": 1.0
     },
-    "macro_group_accuracy": 0.9565217391304348,
-    "precision_relevant": 0.9428571428571428,
-    "recall_relevant": 1.0,
+    "macro_group_accuracy": 0.9372909698996655,
+    "precision_relevant": 0.9420289855072463,
+    "recall_relevant": 0.9848484848484849,
     "confusion_relevant": {
-      "tp": 66,
+      "tp": 65,
       "fp": 4,
-      "fn": 0,
+      "fn": 1,
       "tn": 30
     },
-    "recall_big": 1.0,
+    "recall_big": 0.9230769230769231,
     "n_big": 13,
-    "sign_accuracy": 0.8888888888888888,
-    "tone_accuracy": 0.88,
-    "mae_impact": 0.62,
+    "sign_accuracy": 0.9206349206349206,
+    "tone_accuracy": 0.91,
+    "mae_impact": 0.56,
     "mae_categories": {
-      "econ": 0.38,
-      "polit": 0.42,
-      "social": 0.27,
-      "tech": 0.65,
+      "econ": 0.51,
+      "polit": 0.54,
+      "social": 0.68,
+      "tech": 0.43,
       "nature": 0.23
     },
-    "dept_precision": 0.6910112359550562,
-    "dept_recall": 0.6473684210526316,
-    "needs_review_share": 0.17,
+    "dept_precision": 0.57421875,
+    "dept_recall": 0.7736842105263158,
+    "needs_review_share": 0.04,
     "errors": [
       {
-        "title": "Подрядчик по строительству перинатального центра получил лицензию после тендера",
+        "id": "n0012",
+        "title": "На автодороге Бишкек — Ош из-за риска схода лавин ограничат проезд",
         "true_impact": 0,
-        "pred_impact": 1,
+        "pred_impact": -3,
         "kind": "ложное срабатывание",
         "err": 10
       },
       {
+        "id": "n0108",
         "title": "Правительство создало фонд по развитию регионов. Centerra туда перечислит $5 млн",
         "true_impact": 0,
-        "pred_impact": 1,
+        "pred_impact": 0,
         "kind": "ложное срабатывание",
         "err": 10
       },
       {
-        "title": "Освобождение Осмонбека Артыкбаева. Жители Токтогула приветствуют решение суда",
+        "id": "n0171",
+        "title": "Президент: Кыргызстану необходимо оперативное внедрение цифровой экономики",
+        "true_impact": 0,
+        "pred_impact": 0,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "id": "n0319",
+        "title": "Болтурук: Работа рудника «Кумтор» переведена в ручной режим из-за отключения систем жизнедеятельности",
+        "true_impact": -1,
+        "pred_impact": 0,
+        "kind": "пропущено (касается, но система сказала «нет»)",
+        "err": 10
+      },
+      {
+        "id": "n0333",
+        "title": "Дело «Кумтора». Почему суд по аресту Бабанова проходил закрыто, объяснил эксперт",
         "true_impact": 0,
         "pred_impact": -1,
         "kind": "ложное срабатывание",
         "err": 10
       },
       {
-        "title": "Президент: Кыргызстану необходимо оперативное внедрение цифровой экономики",
-        "true_impact": 0,
-        "pred_impact": 2,
-        "kind": "ложное срабатывание",
-        "err": 10
-      },
-      {
-        "title": "Artem Novikov promises to pay attention to ecology when developing Jerooy",
-        "true_impact": -1,
-        "pred_impact": 3,
+        "id": "n0251",
+        "title": "На Джеруе начались восстановительные работы — профсоюз",
+        "true_impact": 3,
+        "pred_impact": -4,
         "kind": "сильная ошибка влияния",
-        "err": 4
+        "err": 7
       },
       {
+        "id": "n0259",
+        "title": "Возмещение ущерба Джерую хотят переложить на страховые компании",
+        "true_impact": 2,
+        "pred_impact": -4,
+        "kind": "сильная ошибка влияния",
+        "err": 6
+      },
+      {
+        "id": "n0301",
         "title": "Шыкмаматов: В Джеруе обязательно должна быть госдоля",
         "true_impact": -2,
         "pred_impact": 2,
         "kind": "сильная ошибка влияния",
         "err": 4
-      },
-      {
-        "title": "Цифра дня. 14,6 миллиарда кубометров воды в Токтогульском водохранилище",
-        "true_impact": 1,
-        "pred_impact": -2,
-        "kind": "сильная ошибка влияния",
-        "err": 3
-      },
-      {
-        "title": "Возмещение ущерба Джерую хотят переложить на страховые компании",
-        "true_impact": 2,
-        "pred_impact": -1,
-        "kind": "сильная ошибка влияния",
-        "err": 3
-      },
-      {
-        "title": "Кыргызстан Казакстан менен талаштуу бажы маселелери боюнча сүйлөшүүлөрдү жүргүзү",
-        "true_impact": -1,
-        "pred_impact": 2,
-        "kind": "сильная ошибка влияния",
-        "err": 3
-      },
-      {
-        "title": "Лучше чем ожидали – разработка Джеруя в этом году превзошла ожидания",
-        "true_impact": 3,
-        "pred_impact": 0,
-        "kind": "сильная ошибка влияния",
-        "err": 3
       }
     ]
   },
-  "grid": [],
-  "params": {
-    "k": 7,
-    "min_similarity": 0.45,
-    "weight_power": 4
+  "no_rules": {
+    "n": 100,
+    "n_relevant": 66,
+    "f1_relevant": 0.962962962962963,
+    "accuracy_by_group": {
+      "relevant_context": 0.9230769230769231,
+      "hard_negative": 0.8260869565217391,
+      "easy_negative": 1.0,
+      "company": 1.0
+    },
+    "macro_group_accuracy": 0.9372909698996655,
+    "precision_relevant": 0.9420289855072463,
+    "recall_relevant": 0.9848484848484849,
+    "confusion_relevant": {
+      "tp": 65,
+      "fp": 4,
+      "fn": 1,
+      "tn": 30
+    },
+    "recall_big": 0.9230769230769231,
+    "n_big": 13,
+    "sign_accuracy": 0.9206349206349206,
+    "tone_accuracy": 0.91,
+    "mae_impact": 0.55,
+    "mae_categories": {
+      "econ": 0.48,
+      "polit": 0.53,
+      "social": 0.68,
+      "tech": 0.4,
+      "nature": 0.23
+    },
+    "dept_precision": 0.57421875,
+    "dept_recall": 0.7736842105263158,
+    "needs_review_share": 0.03,
+    "errors": [
+      {
+        "id": "n0012",
+        "title": "На автодороге Бишкек — Ош из-за риска схода лавин ограничат проезд",
+        "true_impact": 0,
+        "pred_impact": -3,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "id": "n0108",
+        "title": "Правительство создало фонд по развитию регионов. Centerra туда перечислит $5 млн",
+        "true_impact": 0,
+        "pred_impact": 0,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "id": "n0171",
+        "title": "Президент: Кыргызстану необходимо оперативное внедрение цифровой экономики",
+        "true_impact": 0,
+        "pred_impact": 0,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "id": "n0319",
+        "title": "Болтурук: Работа рудника «Кумтор» переведена в ручной режим из-за отключения систем жизнедеятельности",
+        "true_impact": -1,
+        "pred_impact": 0,
+        "kind": "пропущено (касается, но система сказала «нет»)",
+        "err": 10
+      },
+      {
+        "id": "n0333",
+        "title": "Дело «Кумтора». Почему суд по аресту Бабанова проходил закрыто, объяснил эксперт",
+        "true_impact": 0,
+        "pred_impact": -1,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "id": "n0251",
+        "title": "На Джеруе начались восстановительные работы — профсоюз",
+        "true_impact": 3,
+        "pred_impact": -4,
+        "kind": "сильная ошибка влияния",
+        "err": 7
+      },
+      {
+        "id": "n0259",
+        "title": "Возмещение ущерба Джерую хотят переложить на страховые компании",
+        "true_impact": 2,
+        "pred_impact": -4,
+        "kind": "сильная ошибка влияния",
+        "err": 6
+      },
+      {
+        "id": "n0301",
+        "title": "Шыкмаматов: В Джеруе обязательно должна быть госдоля",
+        "true_impact": -2,
+        "pred_impact": 2,
+        "kind": "сильная ошибка влияния",
+        "err": 4
+      }
+    ]
   },
   "big_event_abs_impact": 4,
   "reference_size": 458,
-  "test_labels_note": "Внимание: эталонные ответы тестовой выборки пока размечены черновиком Claude (claude_draft), а не людьми. Метрики предварительные; после ручной разметки замените data/test.csv и запустите scripts/evaluate.py."
+  "mean_latency_s": 32.876505154639176,
+  "latency_n": 97,
+  "predictions": [
+    {
+      "id": "n0001",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 0,
+        "tech": 3,
+        "nature": 3
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 52812,
+      "cached": true,
+      "examples": [
+        "n0058",
+        "n0545",
+        "n0420",
+        "n0498",
+        "n0402"
+      ]
+    },
+    {
+      "id": "n0003",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 27986,
+      "cached": true,
+      "examples": [
+        "n0043",
+        "n0063",
+        "n0448",
+        "n0078",
+        "n0527"
+      ]
+    },
+    {
+      "id": "n0011",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 26205,
+      "cached": true,
+      "examples": [
+        "n0367",
+        "n0529",
+        "n0391",
+        "n0224",
+        "n0465"
+      ]
+    },
+    {
+      "id": "n0012",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 3,
+        "nature": 3
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 35652,
+      "cached": false,
+      "examples": [
+        "n0010",
+        "n0521",
+        "n0070",
+        "n0308",
+        "n0133"
+      ]
+    },
+    {
+      "id": "n0014",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 23609,
+      "cached": false,
+      "examples": [
+        "n0057",
+        "n0382",
+        "n0347",
+        "n0062",
+        "n0056"
+      ]
+    },
+    {
+      "id": "n0015",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Управление капитального строительства;ЗИФ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 29230,
+      "cached": false,
+      "examples": [
+        "n0043",
+        "n0066",
+        "n0324",
+        "n0157",
+        "n0290"
+      ]
+    },
+    {
+      "id": "n0016",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 21254,
+      "cached": false,
+      "examples": [
+        "n0393",
+        "n0023",
+        "n0359",
+        "n0172",
+        "n0374"
+      ]
+    },
+    {
+      "id": "n0020",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 19255,
+      "cached": false,
+      "examples": [
+        "n0057",
+        "n0295",
+        "n0347",
+        "n0130",
+        "n0241"
+      ]
+    },
+    {
+      "id": "n0022",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 30417,
+      "cached": false,
+      "examples": [
+        "n0317",
+        "n0302",
+        "n0295",
+        "n0057",
+        "n0176"
+      ]
+    },
+    {
+      "id": "n0024",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 1,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Управление капитального строительства;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 39900,
+      "cached": false,
+      "examples": [
+        "n0026",
+        "n0043",
+        "n0017",
+        "n0066",
+        "n0143"
+      ]
+    },
+    {
+      "id": "n0028",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 1,
+        "nature": 4
+      },
+      "departments": "Вахтовый посёлок и АХЧ;Управление капитального строительства;Закупки и логистика;Геотехническая служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 38157,
+      "cached": false,
+      "examples": [
+        "n0177",
+        "n0322",
+        "n0085",
+        "n0273",
+        "n0313"
+      ]
+    },
+    {
+      "id": "n0029",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 27156,
+      "cached": false,
+      "examples": [
+        "n0009",
+        "n0357",
+        "n0351",
+        "n0173",
+        "n0263"
+      ]
+    },
+    {
+      "id": "n0031",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 20605,
+      "cached": false,
+      "examples": [
+        "n0018",
+        "n0393",
+        "n0317",
+        "n0023",
+        "n0295"
+      ]
+    },
+    {
+      "id": "n0032",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Управление персоналом;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 45395,
+      "cached": false,
+      "examples": [
+        "n0044",
+        "n0313",
+        "n0177",
+        "n0102",
+        "n0085"
+      ]
+    },
+    {
+      "id": "n0035",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 28755,
+      "cached": false,
+      "examples": [
+        "n0197",
+        "n0173",
+        "n0211",
+        "n0356",
+        "n0062"
+      ]
+    },
+    {
+      "id": "n0036",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 3,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Управление капитального строительства;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 30869,
+      "cached": false,
+      "examples": [
+        "n0043",
+        "n0066",
+        "n0324",
+        "n0063",
+        "n0290"
+      ]
+    },
+    {
+      "id": "n0040",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 27848,
+      "cached": false,
+      "examples": [
+        "n0039",
+        "n0004",
+        "n0363",
+        "n0154",
+        "n0111"
+      ]
+    },
+    {
+      "id": "n0053",
+      "true_relevant": 1,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 2,
+        "nature": 2
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 46871,
+      "cached": false,
+      "examples": [
+        "n0430",
+        "n0529",
+        "n0484",
+        "n0058",
+        "n0277"
+      ]
+    },
+    {
+      "id": "n0069",
+      "true_relevant": 1,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 2,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 45829,
+      "cached": false,
+      "examples": [
+        "n0163",
+        "n0161",
+        "n0305",
+        "n0162",
+        "n0271"
+      ]
+    },
+    {
+      "id": "n0071",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 40884,
+      "cached": false,
+      "examples": [
+        "n0177",
+        "n0034",
+        "n0044",
+        "n0085",
+        "n0102"
+      ]
+    },
+    {
+      "id": "n0081",
+      "true_relevant": 1,
+      "true_impact": 4,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 2,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36996,
+      "cached": false,
+      "examples": [
+        "n0082",
+        "n0286",
+        "n0285",
+        "n0288",
+        "n0066"
+      ]
+    },
+    {
+      "id": "n0098",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 23034,
+      "cached": false,
+      "examples": [
+        "n0128",
+        "n0363",
+        "n0004",
+        "n0184",
+        "n0154"
+      ]
+    },
+    {
+      "id": "n0099",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 2,
+        "tech": 1,
+        "nature": 0
+      },
+      "departments": "Геотехническая служба;ЗИФ;GR и PR;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 37817,
+      "cached": false,
+      "examples": [
+        "n0097",
+        "n0283",
+        "n0204",
+        "n0110",
+        "n0341"
+      ]
+    },
+    {
+      "id": "n0107",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 39739,
+      "cached": false,
+      "examples": [
+        "n0369",
+        "n0359",
+        "n0245",
+        "n0096",
+        "n0374"
+      ]
+    },
+    {
+      "id": "n0108",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Финансы и экономика;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 38406,
+      "cached": false,
+      "examples": [
+        "n0343",
+        "n0385",
+        "n0008",
+        "n0421",
+        "n0360"
+      ]
+    },
+    {
+      "id": "n0114",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 2,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33861,
+      "cached": false,
+      "examples": [
+        "n0447",
+        "n0454",
+        "n0348",
+        "n0459",
+        "n0469"
+      ]
+    },
+    {
+      "id": "n0115",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 22973,
+      "cached": false,
+      "examples": [
+        "n0363",
+        "n0353",
+        "n0253",
+        "n0365",
+        "n0126"
+      ]
+    },
+    {
+      "id": "n0121",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 1,
+        "polit": 3,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Управление капитального строительства;Служба безопасности",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 47326,
+      "cached": false,
+      "examples": [
+        "n0124",
+        "n0119",
+        "n0005",
+        "n0065",
+        "n0189"
+      ]
+    },
+    {
+      "id": "n0122",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 0,
+        "polit": 3,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Управление капитального строительства",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 38191,
+      "cached": false,
+      "examples": [
+        "n0204",
+        "n0190",
+        "n0192",
+        "n0270",
+        "n0097"
+      ]
+    },
+    {
+      "id": "n0127",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 0,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Рудник;Управление капитального строительства;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 45681,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0136",
+        "n0026",
+        "n0140",
+        "n0143"
+      ]
+    },
+    {
+      "id": "n0131",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 22914,
+      "cached": false,
+      "examples": [
+        "n0365",
+        "n0128",
+        "n0363",
+        "n0111",
+        "n0004"
+      ]
+    },
+    {
+      "id": "n0134",
+      "true_relevant": 1,
+      "true_impact": 4,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 2,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Рудник;ЗИФ;Управление капитального строительства;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 46584,
+      "cached": false,
+      "examples": [
+        "n0140",
+        "n0136",
+        "n0143",
+        "n0148",
+        "n0151"
+      ]
+    },
+    {
+      "id": "n0142",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 41213,
+      "cached": false,
+      "examples": [
+        "n0086",
+        "n0350",
+        "n0408",
+        "n0026",
+        "n0060"
+      ]
+    },
+    {
+      "id": "n0147",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 1,
+        "nature": 1
+      },
+      "departments": "Энергетика и ГЭС",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 37169,
+      "cached": false,
+      "examples": [
+        "n0455",
+        "n0450",
+        "n0451",
+        "n0423",
+        "n0049"
+      ]
+    },
+    {
+      "id": "n0156",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 3,
+        "polit": 2,
+        "social": 1,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Управление капитального строительства;Дирекция по техническому состоянию активов;Экология",
+      "needs_review": 1,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 40818,
+      "cached": false,
+      "examples": [
+        "n0151",
+        "n0148",
+        "n0143",
+        "n0288",
+        "n0233"
+      ]
+    },
+    {
+      "id": "n0165",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 3,
+        "tech": 0,
+        "nature": 1
+      },
+      "departments": "GR и PR;Медицинская служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36410,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0314",
+        "n0164",
+        "n0343",
+        "n0157"
+      ]
+    },
+    {
+      "id": "n0166",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 1
+      },
+      "departments": "GR и PR;Медицинская служба;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 50029,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0164",
+        "n0140",
+        "n0194",
+        "n0190"
+      ]
+    },
+    {
+      "id": "n0171",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 0,
+      "cats": {
+        "econ": 1,
+        "polit": 1,
+        "social": 0,
+        "tech": 1,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ИТ и АСУ;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 37480,
+      "cached": false,
+      "examples": [
+        "n0030",
+        "n0090",
+        "n0203",
+        "n0260",
+        "n0235"
+      ]
+    },
+    {
+      "id": "n0180",
+      "true_relevant": 1,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 0,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30612,
+      "cached": false,
+      "examples": [
+        "n0178",
+        "n0163",
+        "n0328",
+        "n0162",
+        "n0544"
+      ]
+    },
+    {
+      "id": "n0182",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Управление персоналом;Медицинская служба;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 41300,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0339",
+        "n0360",
+        "n0341",
+        "n0160"
+      ]
+    },
+    {
+      "id": "n0183",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 41202,
+      "cached": false,
+      "examples": [
+        "n0137",
+        "n0338",
+        "n0314",
+        "n0110",
+        "n0343"
+      ]
+    },
+    {
+      "id": "n0186",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Медицинская служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 43193,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0140",
+        "n0110",
+        "n0360",
+        "n0343"
+      ]
+    },
+    {
+      "id": "n0191",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 30659,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0197",
+        "n0137",
+        "n0129",
+        "n0265"
+      ]
+    },
+    {
+      "id": "n0193",
+      "true_relevant": 1,
+      "true_impact": -4,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 4,
+        "tech": 0,
+        "nature": 3
+      },
+      "departments": "GR и PR;Руководство компании;Управление персоналом;Вахтовый посёлок и АХЧ;Служба безопасности",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36106,
+      "cached": false,
+      "examples": [
+        "n0189",
+        "n0281",
+        "n0282",
+        "n0231",
+        "n0005"
+      ]
+    },
+    {
+      "id": "n0195",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Медицинская служба;Управление персоналом;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 48584,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0360",
+        "n0233",
+        "n0343",
+        "n0185"
+      ]
+    },
+    {
+      "id": "n0198",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 2,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 4
+      },
+      "departments": "Руководство компании;Рудник;ЗИФ;Управление капитального строительства;Медицинская служба;Охрана труда и промышленная безопасность",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36912,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0192",
+        "n0298",
+        "n0164",
+        "n0066"
+      ]
+    },
+    {
+      "id": "n0207",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 25526,
+      "cached": false,
+      "examples": [
+        "n0092",
+        "n0275",
+        "n0105",
+        "n0097",
+        "n0531"
+      ]
+    },
+    {
+      "id": "n0209",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 26595,
+      "cached": false,
+      "examples": [
+        "n0480",
+        "n0521",
+        "n0010",
+        "n0173",
+        "n0210"
+      ]
+    },
+    {
+      "id": "n0212",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 4,
+        "polit": 2,
+        "social": 1,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Финансы и экономика;Управление капитального строительства;Закупки и логистика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33239,
+      "cached": false,
+      "examples": [
+        "n0151",
+        "n0288",
+        "n0194",
+        "n0136",
+        "n0143"
+      ]
+    },
+    {
+      "id": "n0213",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 25130,
+      "cached": false,
+      "examples": [
+        "n0103",
+        "n0404",
+        "n0206",
+        "n0063",
+        "n0196"
+      ]
+    },
+    {
+      "id": "n0215",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 2,
+        "social": 2,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Служба безопасности;Руководство компании;Управление персоналом;Охрана труда и промышленная безопасность;Геотехническая служба;Рудник",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30835,
+      "cached": false,
+      "examples": [
+        "n0231",
+        "n0046",
+        "n0051",
+        "n0282",
+        "n0281"
+      ]
+    },
+    {
+      "id": "n0216",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Рудник;Руководство компании;Служба безопасности;Охрана труда и промышленная безопасность",
+      "needs_review": 1,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29739,
+      "cached": false,
+      "examples": [
+        "n0233",
+        "n0194",
+        "n0160",
+        "n0262",
+        "n0164"
+      ]
+    },
+    {
+      "id": "n0217",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 5,
+        "tech": 5,
+        "nature": 0
+      },
+      "departments": "Охрана труда и промышленная безопасность;Служба безопасности;Руководство компании;Дирекция по техническому состоянию активов;Закупки и логистика;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 34188,
+      "cached": false,
+      "examples": [
+        "n0561",
+        "n0208",
+        "n0200",
+        "n0224",
+        "n0360"
+      ]
+    },
+    {
+      "id": "n0218",
+      "true_relevant": 1,
+      "true_impact": -4,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 0,
+        "social": 3,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Служба безопасности;Руководство компании;Рудник;ЗИФ;Закупки и логистика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30457,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0233",
+        "n0229",
+        "n0262",
+        "n0261"
+      ]
+    },
+    {
+      "id": "n0219",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 4,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Рудник;Руководство компании;ЗИФ;Управление персоналом;Охрана труда и промышленная безопасность;Служба безопасности",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31533,
+      "cached": false,
+      "examples": [
+        "n0233",
+        "n0224",
+        "n0194",
+        "n0262",
+        "n0164"
+      ]
+    },
+    {
+      "id": "n0220",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "ЗИФ;Охрана труда и промышленная безопасность;Служба безопасности;Руководство компании",
+      "needs_review": 1,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29537,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0561",
+        "n0017",
+        "n0095",
+        "n0097"
+      ]
+    },
+    {
+      "id": "n0221",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 4,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Служба безопасности;Руководство компании;ЗИФ;Охрана труда и промышленная безопасность;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32386,
+      "cached": false,
+      "examples": [
+        "n0261",
+        "n0558",
+        "n0557",
+        "n0233",
+        "n0192"
+      ]
+    },
+    {
+      "id": "n0222",
+      "true_relevant": 1,
+      "true_impact": -4,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 5,
+        "social": 5,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Рудник;ЗИФ;Энергетика и ГЭС;Дирекция по техническому состоянию активов;Закупки и логистика;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 37583,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0236",
+        "n0261",
+        "n0558",
+        "n0082"
+      ]
+    },
+    {
+      "id": "n0223",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 5,
+        "polit": 5,
+        "social": 5,
+        "tech": 5,
+        "nature": 0
+      },
+      "departments": "ЗИФ;Руководство компании;Служба безопасности;Охрана труда и промышленная безопасность;Геотехническая служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31466,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0261",
+        "n0233",
+        "n0262",
+        "n0561"
+      ]
+    },
+    {
+      "id": "n0228",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 3,
+        "polit": 4,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 28666,
+      "cached": false,
+      "examples": [
+        "n0235",
+        "n0286",
+        "n0287",
+        "n0285",
+        "n0509"
+      ]
+    },
+    {
+      "id": "n0234",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 1,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Управление капитального строительства;Охрана труда и промышленная безопасность;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 42806,
+      "cached": false,
+      "examples": [
+        "n0054",
+        "n0026",
+        "n0140",
+        "n0110",
+        "n0043"
+      ]
+    },
+    {
+      "id": "n0237",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 29875,
+      "cached": false,
+      "examples": [
+        "n0082",
+        "n0338",
+        "n0290",
+        "n0346",
+        "n0140"
+      ]
+    },
+    {
+      "id": "n0239",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 24508,
+      "cached": false,
+      "examples": [
+        "n0126",
+        "n0089",
+        "n0154",
+        "n0111",
+        "n0039"
+      ]
+    },
+    {
+      "id": "n0240",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 28542,
+      "cached": false,
+      "examples": [
+        "n0286",
+        "n0324",
+        "n0290",
+        "n0373",
+        "n0338"
+      ]
+    },
+    {
+      "id": "n0247",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Управление капитального строительства;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 32537,
+      "cached": false,
+      "examples": [
+        "n0269",
+        "n0095",
+        "n0262",
+        "n0384",
+        "n0290"
+      ]
+    },
+    {
+      "id": "n0251",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 3,
+        "polit": 4,
+        "social": 5,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;ЗИФ;Охрана труда и промышленная безопасность;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33367,
+      "cached": false,
+      "examples": [
+        "n0262",
+        "n0026",
+        "n0054",
+        "n0140",
+        "n0043"
+      ]
+    },
+    {
+      "id": "n0256",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 4,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Геотехническая служба;GR и PR;Руководство компании;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 30225,
+      "cached": false,
+      "examples": [
+        "n0046",
+        "n0189",
+        "n0048",
+        "n0281",
+        "n0064"
+      ]
+    },
+    {
+      "id": "n0257",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 4,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Геотехническая служба;Экология;GR и PR;Руководство компании;Охрана труда и промышленная безопасность",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31934,
+      "cached": false,
+      "examples": [
+        "n0270",
+        "n0204",
+        "n0341",
+        "n0339",
+        "n0190"
+      ]
+    },
+    {
+      "id": "n0258",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 4,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Служба безопасности;Управление персоналом;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30008,
+      "cached": false,
+      "examples": [
+        "n0283",
+        "n0238",
+        "n0190",
+        "n0214",
+        "n0261"
+      ]
+    },
+    {
+      "id": "n0259",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика;Руководство компании;Служба безопасности;ЗИФ;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31164,
+      "cached": false,
+      "examples": [
+        "n0262",
+        "n0169",
+        "n0230",
+        "n0229",
+        "n0243"
+      ]
+    },
+    {
+      "id": "n0264",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 26053,
+      "cached": false,
+      "examples": [
+        "n0027",
+        "n0042",
+        "n0367",
+        "n0295",
+        "n0196"
+      ]
+    },
+    {
+      "id": "n0267",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 1,
+        "nature": 2
+      },
+      "departments": "Геотехническая служба;Экология;Управление капитального строительства",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29475,
+      "cached": false,
+      "examples": [
+        "n0339",
+        "n0270",
+        "n0341",
+        "n0148",
+        "n0026"
+      ]
+    },
+    {
+      "id": "n0268",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Управление капитального строительства;Геотехническая служба;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29922,
+      "cached": false,
+      "examples": [
+        "n0124",
+        "n0048",
+        "n0005",
+        "n0051",
+        "n0065"
+      ]
+    },
+    {
+      "id": "n0274",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 3,
+        "polit": 2,
+        "social": 4,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "GR и PR;Служба безопасности;Управление персоналом;Вахтовый посёлок и АХЧ;Руководство компании",
+      "needs_review": 1,
+      "rule": "critical",
+      "llm_status": "occurred",
+      "latency_ms": 29227,
+      "cached": false,
+      "examples": [
+        "n0231",
+        "n0189",
+        "n0281",
+        "n0282",
+        "n0046"
+      ]
+    },
+    {
+      "id": "n0278",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 4,
+        "polit": 2,
+        "social": 3,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Закупки и логистика;Финансы и экономика;GR и PR;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36207,
+      "cached": false,
+      "examples": [
+        "n0269",
+        "n0373",
+        "n0324",
+        "n0136",
+        "n0286"
+      ]
+    },
+    {
+      "id": "n0292",
+      "true_relevant": 1,
+      "true_impact": 4,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 1,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Управление капитального строительства;ЗИФ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29056,
+      "cached": false,
+      "examples": [
+        "n0282",
+        "n0281",
+        "n0048",
+        "n0231",
+        "n0046"
+      ]
+    },
+    {
+      "id": "n0293",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Финансы и экономика;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32446,
+      "cached": false,
+      "examples": [
+        "n0282",
+        "n0281",
+        "n0125",
+        "n0124",
+        "n0005"
+      ]
+    },
+    {
+      "id": "n0294",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 2,
+        "tech": 1,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Финансы и экономика;Управление капитального строительства",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32285,
+      "cached": false,
+      "examples": [
+        "n0281",
+        "n0282",
+        "n0064",
+        "n0005",
+        "n0046"
+      ]
+    },
+    {
+      "id": "n0296",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 3,
+        "polit": 4,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32846,
+      "cached": false,
+      "examples": [
+        "n0338",
+        "n0286",
+        "n0285",
+        "n0290",
+        "n0324"
+      ]
+    },
+    {
+      "id": "n0299",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Медицинская служба;Управление персоналом;Охрана труда и промышленная безопасность;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 50610,
+      "cached": false,
+      "examples": [
+        "n0044",
+        "n0322",
+        "n0102",
+        "n0177",
+        "n0354"
+      ]
+    },
+    {
+      "id": "n0300",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 3,
+        "tech": 0,
+        "nature": 2
+      },
+      "departments": "Медицинская служба;Охрана труда и промышленная безопасность;Вахтовый посёлок и АХЧ;Управление персоналом;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33824,
+      "cached": false,
+      "examples": [
+        "n0298",
+        "n0194",
+        "n0160",
+        "n0360",
+        "n0204"
+      ]
+    },
+    {
+      "id": "n0301",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 31041,
+      "cached": false,
+      "examples": [
+        "n0448",
+        "n0261",
+        "n0082",
+        "n0238",
+        "n0270"
+      ]
+    },
+    {
+      "id": "n0306",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 29795,
+      "cached": false,
+      "examples": [
+        "n0351",
+        "n0263",
+        "n0561",
+        "n0037",
+        "n0173"
+      ]
+    },
+    {
+      "id": "n0307",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 21197,
+      "cached": false,
+      "examples": [
+        "n0359",
+        "n0374",
+        "n0367",
+        "n0096",
+        "n0214"
+      ]
+    },
+    {
+      "id": "n0316",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 28230,
+      "cached": false,
+      "examples": [
+        "n0347",
+        "n0176",
+        "n0103",
+        "n0317",
+        "n0057"
+      ]
+    },
+    {
+      "id": "n0318",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 26344,
+      "cached": false,
+      "examples": [
+        "n0321",
+        "n0327",
+        "n0385",
+        "n0350",
+        "n0225"
+      ]
+    },
+    {
+      "id": "n0319",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 24476,
+      "cached": false,
+      "examples": [
+        "n0320",
+        "n0321",
+        "n0383",
+        "n0386",
+        "n0327"
+      ]
+    },
+    {
+      "id": "n0323",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика;GR и PR;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31851,
+      "cached": false,
+      "examples": [
+        "n0324",
+        "n0343",
+        "n0360",
+        "n0384",
+        "n0269"
+      ]
+    },
+    {
+      "id": "n0325",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Управление капитального строительства;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 30326,
+      "cached": false,
+      "examples": [
+        "n0155",
+        "n0092",
+        "n0136",
+        "n0335",
+        "n0270"
+      ]
+    },
+    {
+      "id": "n0329",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 3,
+        "polit": 1,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика;GR и PR;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31806,
+      "cached": false,
+      "examples": [
+        "n0384",
+        "n0343",
+        "n0324",
+        "n0360",
+        "n0269"
+      ]
+    },
+    {
+      "id": "n0332",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 30304,
+      "cached": false,
+      "examples": [
+        "n0357",
+        "n0477",
+        "n0009",
+        "n0432",
+        "n0351"
+      ]
+    },
+    {
+      "id": "n0333",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Служба безопасности;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32645,
+      "cached": false,
+      "examples": [
+        "n0350",
+        "n0330",
+        "n0358",
+        "n0346",
+        "n0086"
+      ]
+    },
+    {
+      "id": "n0345",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 19490,
+      "cached": false,
+      "examples": [
+        "n0253",
+        "n0394",
+        "n0007",
+        "n0038",
+        "n0154"
+      ]
+    },
+    {
+      "id": "n0361",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 1
+      },
+      "departments": "Экология;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 38893,
+      "cached": false,
+      "examples": [
+        "n0360",
+        "n0343",
+        "n0140",
+        "n0092",
+        "n0164"
+      ]
+    },
+    {
+      "id": "n0364",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 19881,
+      "cached": false,
+      "examples": [
+        "n0365",
+        "n0363",
+        "n0253",
+        "n0342",
+        "n0126"
+      ]
+    },
+    {
+      "id": "n0371",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 23138,
+      "cached": false,
+      "examples": [
+        "n0087",
+        "n0386",
+        "n0111",
+        "n0509",
+        "n0154"
+      ]
+    },
+    {
+      "id": "n0377",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 38948,
+      "cached": false,
+      "examples": [
+        "n0313",
+        "n0102",
+        "n0044",
+        "n0273",
+        "n0322"
+      ]
+    },
+    {
+      "id": "n0378",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 2,
+        "nature": 1
+      },
+      "departments": "Энергетика и ГЭС",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29811,
+      "cached": false,
+      "examples": [
+        "n0397",
+        "n0423",
+        "n0419",
+        "n0455",
+        "n0471"
+      ]
+    },
+    {
+      "id": "n0390",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 28921,
+      "cached": false,
+      "examples": [
+        "n0501",
+        "n0246",
+        "n0449",
+        "n0232",
+        "n0205"
+      ]
+    },
+    {
+      "id": "n0395",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 5,
+        "polit": 4,
+        "social": 3,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31232,
+      "cached": false,
+      "examples": [
+        "n0286",
+        "n0290",
+        "n0279",
+        "n0288",
+        "n0338"
+      ]
+    }
+  ],
+  "predictions_no_rules": [
+    {
+      "id": "n0001",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 0,
+        "tech": 3,
+        "nature": 3
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 52812,
+      "cached": true,
+      "examples": [
+        "n0058",
+        "n0545",
+        "n0420",
+        "n0498",
+        "n0402"
+      ]
+    },
+    {
+      "id": "n0003",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 27986,
+      "cached": true,
+      "examples": [
+        "n0043",
+        "n0063",
+        "n0448",
+        "n0078",
+        "n0527"
+      ]
+    },
+    {
+      "id": "n0011",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 26205,
+      "cached": true,
+      "examples": [
+        "n0367",
+        "n0529",
+        "n0391",
+        "n0224",
+        "n0465"
+      ]
+    },
+    {
+      "id": "n0012",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 3,
+        "nature": 3
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 35652,
+      "cached": false,
+      "examples": [
+        "n0010",
+        "n0521",
+        "n0070",
+        "n0308",
+        "n0133"
+      ]
+    },
+    {
+      "id": "n0014",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 23609,
+      "cached": false,
+      "examples": [
+        "n0057",
+        "n0382",
+        "n0347",
+        "n0062",
+        "n0056"
+      ]
+    },
+    {
+      "id": "n0015",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Управление капитального строительства;ЗИФ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 29230,
+      "cached": false,
+      "examples": [
+        "n0043",
+        "n0066",
+        "n0324",
+        "n0157",
+        "n0290"
+      ]
+    },
+    {
+      "id": "n0016",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 21254,
+      "cached": false,
+      "examples": [
+        "n0393",
+        "n0023",
+        "n0359",
+        "n0172",
+        "n0374"
+      ]
+    },
+    {
+      "id": "n0020",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 19255,
+      "cached": false,
+      "examples": [
+        "n0057",
+        "n0295",
+        "n0347",
+        "n0130",
+        "n0241"
+      ]
+    },
+    {
+      "id": "n0022",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 30417,
+      "cached": false,
+      "examples": [
+        "n0317",
+        "n0302",
+        "n0295",
+        "n0057",
+        "n0176"
+      ]
+    },
+    {
+      "id": "n0024",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 1,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Управление капитального строительства;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 39900,
+      "cached": false,
+      "examples": [
+        "n0026",
+        "n0043",
+        "n0017",
+        "n0066",
+        "n0143"
+      ]
+    },
+    {
+      "id": "n0028",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 1,
+        "nature": 4
+      },
+      "departments": "Вахтовый посёлок и АХЧ;Управление капитального строительства;Закупки и логистика;Геотехническая служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 38157,
+      "cached": false,
+      "examples": [
+        "n0177",
+        "n0322",
+        "n0085",
+        "n0273",
+        "n0313"
+      ]
+    },
+    {
+      "id": "n0029",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 27156,
+      "cached": false,
+      "examples": [
+        "n0009",
+        "n0357",
+        "n0351",
+        "n0173",
+        "n0263"
+      ]
+    },
+    {
+      "id": "n0031",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 20605,
+      "cached": false,
+      "examples": [
+        "n0018",
+        "n0393",
+        "n0317",
+        "n0023",
+        "n0295"
+      ]
+    },
+    {
+      "id": "n0032",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Управление персоналом;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 45395,
+      "cached": false,
+      "examples": [
+        "n0044",
+        "n0313",
+        "n0177",
+        "n0102",
+        "n0085"
+      ]
+    },
+    {
+      "id": "n0035",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 28755,
+      "cached": false,
+      "examples": [
+        "n0197",
+        "n0173",
+        "n0211",
+        "n0356",
+        "n0062"
+      ]
+    },
+    {
+      "id": "n0036",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 3,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Управление капитального строительства;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 30869,
+      "cached": false,
+      "examples": [
+        "n0043",
+        "n0066",
+        "n0324",
+        "n0063",
+        "n0290"
+      ]
+    },
+    {
+      "id": "n0040",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 27848,
+      "cached": false,
+      "examples": [
+        "n0039",
+        "n0004",
+        "n0363",
+        "n0154",
+        "n0111"
+      ]
+    },
+    {
+      "id": "n0053",
+      "true_relevant": 1,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 2,
+        "nature": 2
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 46871,
+      "cached": false,
+      "examples": [
+        "n0430",
+        "n0529",
+        "n0484",
+        "n0058",
+        "n0277"
+      ]
+    },
+    {
+      "id": "n0069",
+      "true_relevant": 1,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 2,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 45829,
+      "cached": false,
+      "examples": [
+        "n0163",
+        "n0161",
+        "n0305",
+        "n0162",
+        "n0271"
+      ]
+    },
+    {
+      "id": "n0071",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 40884,
+      "cached": false,
+      "examples": [
+        "n0177",
+        "n0034",
+        "n0044",
+        "n0085",
+        "n0102"
+      ]
+    },
+    {
+      "id": "n0081",
+      "true_relevant": 1,
+      "true_impact": 4,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 2,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36996,
+      "cached": false,
+      "examples": [
+        "n0082",
+        "n0286",
+        "n0285",
+        "n0288",
+        "n0066"
+      ]
+    },
+    {
+      "id": "n0098",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 23034,
+      "cached": false,
+      "examples": [
+        "n0128",
+        "n0363",
+        "n0004",
+        "n0184",
+        "n0154"
+      ]
+    },
+    {
+      "id": "n0099",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 2,
+        "tech": 1,
+        "nature": 0
+      },
+      "departments": "Геотехническая служба;ЗИФ;GR и PR;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 37817,
+      "cached": false,
+      "examples": [
+        "n0097",
+        "n0283",
+        "n0204",
+        "n0110",
+        "n0341"
+      ]
+    },
+    {
+      "id": "n0107",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 39739,
+      "cached": false,
+      "examples": [
+        "n0369",
+        "n0359",
+        "n0245",
+        "n0096",
+        "n0374"
+      ]
+    },
+    {
+      "id": "n0108",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Финансы и экономика;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 38406,
+      "cached": false,
+      "examples": [
+        "n0343",
+        "n0385",
+        "n0008",
+        "n0421",
+        "n0360"
+      ]
+    },
+    {
+      "id": "n0114",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 2,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33861,
+      "cached": false,
+      "examples": [
+        "n0447",
+        "n0454",
+        "n0348",
+        "n0459",
+        "n0469"
+      ]
+    },
+    {
+      "id": "n0115",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 22973,
+      "cached": false,
+      "examples": [
+        "n0363",
+        "n0353",
+        "n0253",
+        "n0365",
+        "n0126"
+      ]
+    },
+    {
+      "id": "n0121",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 1,
+        "polit": 3,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Управление капитального строительства;Служба безопасности",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 47326,
+      "cached": false,
+      "examples": [
+        "n0124",
+        "n0119",
+        "n0005",
+        "n0065",
+        "n0189"
+      ]
+    },
+    {
+      "id": "n0122",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 0,
+        "polit": 3,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Управление капитального строительства",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 38191,
+      "cached": false,
+      "examples": [
+        "n0204",
+        "n0190",
+        "n0192",
+        "n0270",
+        "n0097"
+      ]
+    },
+    {
+      "id": "n0127",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 0,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Рудник;Управление капитального строительства;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 45681,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0136",
+        "n0026",
+        "n0140",
+        "n0143"
+      ]
+    },
+    {
+      "id": "n0131",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 22914,
+      "cached": false,
+      "examples": [
+        "n0365",
+        "n0128",
+        "n0363",
+        "n0111",
+        "n0004"
+      ]
+    },
+    {
+      "id": "n0134",
+      "true_relevant": 1,
+      "true_impact": 4,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 2,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Рудник;ЗИФ;Управление капитального строительства;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 46584,
+      "cached": false,
+      "examples": [
+        "n0140",
+        "n0136",
+        "n0143",
+        "n0148",
+        "n0151"
+      ]
+    },
+    {
+      "id": "n0142",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 41213,
+      "cached": false,
+      "examples": [
+        "n0086",
+        "n0350",
+        "n0408",
+        "n0026",
+        "n0060"
+      ]
+    },
+    {
+      "id": "n0147",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 1,
+        "nature": 1
+      },
+      "departments": "Энергетика и ГЭС",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 37169,
+      "cached": false,
+      "examples": [
+        "n0455",
+        "n0450",
+        "n0451",
+        "n0423",
+        "n0049"
+      ]
+    },
+    {
+      "id": "n0156",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 3,
+        "polit": 2,
+        "social": 1,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Управление капитального строительства;Дирекция по техническому состоянию активов;Экология",
+      "needs_review": 1,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 40818,
+      "cached": false,
+      "examples": [
+        "n0151",
+        "n0148",
+        "n0143",
+        "n0288",
+        "n0233"
+      ]
+    },
+    {
+      "id": "n0165",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 3,
+        "tech": 0,
+        "nature": 1
+      },
+      "departments": "GR и PR;Медицинская служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36410,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0314",
+        "n0164",
+        "n0343",
+        "n0157"
+      ]
+    },
+    {
+      "id": "n0166",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 1
+      },
+      "departments": "GR и PR;Медицинская служба;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 50029,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0164",
+        "n0140",
+        "n0194",
+        "n0190"
+      ]
+    },
+    {
+      "id": "n0171",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 0,
+      "cats": {
+        "econ": 1,
+        "polit": 1,
+        "social": 0,
+        "tech": 1,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ИТ и АСУ;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 37480,
+      "cached": false,
+      "examples": [
+        "n0030",
+        "n0090",
+        "n0203",
+        "n0260",
+        "n0235"
+      ]
+    },
+    {
+      "id": "n0180",
+      "true_relevant": 1,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": 0,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30612,
+      "cached": false,
+      "examples": [
+        "n0178",
+        "n0163",
+        "n0328",
+        "n0162",
+        "n0544"
+      ]
+    },
+    {
+      "id": "n0182",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Управление персоналом;Медицинская служба;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 41300,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0339",
+        "n0360",
+        "n0341",
+        "n0160"
+      ]
+    },
+    {
+      "id": "n0183",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 41202,
+      "cached": false,
+      "examples": [
+        "n0137",
+        "n0338",
+        "n0314",
+        "n0110",
+        "n0343"
+      ]
+    },
+    {
+      "id": "n0186",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Медицинская служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 43193,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0140",
+        "n0110",
+        "n0360",
+        "n0343"
+      ]
+    },
+    {
+      "id": "n0191",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 30659,
+      "cached": false,
+      "examples": [
+        "n0185",
+        "n0197",
+        "n0137",
+        "n0129",
+        "n0265"
+      ]
+    },
+    {
+      "id": "n0193",
+      "true_relevant": 1,
+      "true_impact": -4,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 4,
+        "tech": 0,
+        "nature": 3
+      },
+      "departments": "GR и PR;Руководство компании;Управление персоналом;Вахтовый посёлок и АХЧ;Служба безопасности",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36106,
+      "cached": false,
+      "examples": [
+        "n0189",
+        "n0281",
+        "n0282",
+        "n0231",
+        "n0005"
+      ]
+    },
+    {
+      "id": "n0195",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Медицинская служба;Управление персоналом;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 48584,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0360",
+        "n0233",
+        "n0343",
+        "n0185"
+      ]
+    },
+    {
+      "id": "n0198",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 2,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 4
+      },
+      "departments": "Руководство компании;Рудник;ЗИФ;Управление капитального строительства;Медицинская служба;Охрана труда и промышленная безопасность",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36912,
+      "cached": false,
+      "examples": [
+        "n0194",
+        "n0192",
+        "n0298",
+        "n0164",
+        "n0066"
+      ]
+    },
+    {
+      "id": "n0207",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 25526,
+      "cached": false,
+      "examples": [
+        "n0092",
+        "n0275",
+        "n0105",
+        "n0097",
+        "n0531"
+      ]
+    },
+    {
+      "id": "n0209",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 26595,
+      "cached": false,
+      "examples": [
+        "n0480",
+        "n0521",
+        "n0010",
+        "n0173",
+        "n0210"
+      ]
+    },
+    {
+      "id": "n0212",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 4,
+        "polit": 2,
+        "social": 1,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Финансы и экономика;Управление капитального строительства;Закупки и логистика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33239,
+      "cached": false,
+      "examples": [
+        "n0151",
+        "n0288",
+        "n0194",
+        "n0136",
+        "n0143"
+      ]
+    },
+    {
+      "id": "n0213",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 25130,
+      "cached": false,
+      "examples": [
+        "n0103",
+        "n0404",
+        "n0206",
+        "n0063",
+        "n0196"
+      ]
+    },
+    {
+      "id": "n0215",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 2,
+        "social": 2,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Служба безопасности;Руководство компании;Управление персоналом;Охрана труда и промышленная безопасность;Геотехническая служба;Рудник",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30835,
+      "cached": false,
+      "examples": [
+        "n0231",
+        "n0046",
+        "n0051",
+        "n0282",
+        "n0281"
+      ]
+    },
+    {
+      "id": "n0216",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Рудник;Руководство компании;Служба безопасности;Охрана труда и промышленная безопасность",
+      "needs_review": 1,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29739,
+      "cached": false,
+      "examples": [
+        "n0233",
+        "n0194",
+        "n0160",
+        "n0262",
+        "n0164"
+      ]
+    },
+    {
+      "id": "n0217",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 5,
+        "tech": 5,
+        "nature": 0
+      },
+      "departments": "Охрана труда и промышленная безопасность;Служба безопасности;Руководство компании;Дирекция по техническому состоянию активов;Закупки и логистика;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 34188,
+      "cached": false,
+      "examples": [
+        "n0561",
+        "n0208",
+        "n0200",
+        "n0224",
+        "n0360"
+      ]
+    },
+    {
+      "id": "n0218",
+      "true_relevant": 1,
+      "true_impact": -4,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 0,
+        "social": 3,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Служба безопасности;Руководство компании;Рудник;ЗИФ;Закупки и логистика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30457,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0233",
+        "n0229",
+        "n0262",
+        "n0261"
+      ]
+    },
+    {
+      "id": "n0219",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 4,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Рудник;Руководство компании;ЗИФ;Управление персоналом;Охрана труда и промышленная безопасность;Служба безопасности",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31533,
+      "cached": false,
+      "examples": [
+        "n0233",
+        "n0224",
+        "n0194",
+        "n0262",
+        "n0164"
+      ]
+    },
+    {
+      "id": "n0220",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "ЗИФ;Охрана труда и промышленная безопасность;Служба безопасности;Руководство компании",
+      "needs_review": 1,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29537,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0561",
+        "n0017",
+        "n0095",
+        "n0097"
+      ]
+    },
+    {
+      "id": "n0221",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 4,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Служба безопасности;Руководство компании;ЗИФ;Охрана труда и промышленная безопасность;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32386,
+      "cached": false,
+      "examples": [
+        "n0261",
+        "n0558",
+        "n0557",
+        "n0233",
+        "n0192"
+      ]
+    },
+    {
+      "id": "n0222",
+      "true_relevant": 1,
+      "true_impact": -4,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 4,
+        "polit": 5,
+        "social": 5,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Рудник;ЗИФ;Энергетика и ГЭС;Дирекция по техническому состоянию активов;Закупки и логистика;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 37583,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0236",
+        "n0261",
+        "n0558",
+        "n0082"
+      ]
+    },
+    {
+      "id": "n0223",
+      "true_relevant": 1,
+      "true_impact": -5,
+      "relevant": 1,
+      "impact": -5,
+      "cats": {
+        "econ": 5,
+        "polit": 5,
+        "social": 5,
+        "tech": 5,
+        "nature": 0
+      },
+      "departments": "ЗИФ;Руководство компании;Служба безопасности;Охрана труда и промышленная безопасность;Геотехническая служба",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31466,
+      "cached": false,
+      "examples": [
+        "n0224",
+        "n0261",
+        "n0233",
+        "n0262",
+        "n0561"
+      ]
+    },
+    {
+      "id": "n0228",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 3,
+        "polit": 4,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 28666,
+      "cached": false,
+      "examples": [
+        "n0235",
+        "n0286",
+        "n0287",
+        "n0285",
+        "n0509"
+      ]
+    },
+    {
+      "id": "n0234",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 1,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Управление капитального строительства;Охрана труда и промышленная безопасность;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 42806,
+      "cached": false,
+      "examples": [
+        "n0054",
+        "n0026",
+        "n0140",
+        "n0110",
+        "n0043"
+      ]
+    },
+    {
+      "id": "n0237",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 29875,
+      "cached": false,
+      "examples": [
+        "n0082",
+        "n0338",
+        "n0290",
+        "n0346",
+        "n0140"
+      ]
+    },
+    {
+      "id": "n0239",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 24508,
+      "cached": false,
+      "examples": [
+        "n0126",
+        "n0089",
+        "n0154",
+        "n0111",
+        "n0039"
+      ]
+    },
+    {
+      "id": "n0240",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 28542,
+      "cached": false,
+      "examples": [
+        "n0286",
+        "n0324",
+        "n0290",
+        "n0373",
+        "n0338"
+      ]
+    },
+    {
+      "id": "n0247",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Управление капитального строительства;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 32537,
+      "cached": false,
+      "examples": [
+        "n0269",
+        "n0095",
+        "n0262",
+        "n0384",
+        "n0290"
+      ]
+    },
+    {
+      "id": "n0251",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 3,
+        "polit": 4,
+        "social": 5,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;ЗИФ;Охрана труда и промышленная безопасность;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33367,
+      "cached": false,
+      "examples": [
+        "n0262",
+        "n0026",
+        "n0054",
+        "n0140",
+        "n0043"
+      ]
+    },
+    {
+      "id": "n0256",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 4,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Геотехническая служба;GR и PR;Руководство компании;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 30225,
+      "cached": false,
+      "examples": [
+        "n0046",
+        "n0189",
+        "n0048",
+        "n0281",
+        "n0064"
+      ]
+    },
+    {
+      "id": "n0257",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 4,
+        "tech": 3,
+        "nature": 0
+      },
+      "departments": "Геотехническая служба;Экология;GR и PR;Руководство компании;Охрана труда и промышленная безопасность",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31934,
+      "cached": false,
+      "examples": [
+        "n0270",
+        "n0204",
+        "n0341",
+        "n0339",
+        "n0190"
+      ]
+    },
+    {
+      "id": "n0258",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 4,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Служба безопасности;Управление персоналом;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 30008,
+      "cached": false,
+      "examples": [
+        "n0283",
+        "n0238",
+        "n0190",
+        "n0214",
+        "n0261"
+      ]
+    },
+    {
+      "id": "n0259",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": -4,
+      "cats": {
+        "econ": 4,
+        "polit": 4,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика;Руководство компании;Служба безопасности;ЗИФ;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31164,
+      "cached": false,
+      "examples": [
+        "n0262",
+        "n0169",
+        "n0230",
+        "n0229",
+        "n0243"
+      ]
+    },
+    {
+      "id": "n0264",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 26053,
+      "cached": false,
+      "examples": [
+        "n0027",
+        "n0042",
+        "n0367",
+        "n0295",
+        "n0196"
+      ]
+    },
+    {
+      "id": "n0267",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 1,
+        "nature": 2
+      },
+      "departments": "Геотехническая служба;Экология;Управление капитального строительства",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29475,
+      "cached": false,
+      "examples": [
+        "n0339",
+        "n0270",
+        "n0341",
+        "n0148",
+        "n0026"
+      ]
+    },
+    {
+      "id": "n0268",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Управление капитального строительства;Геотехническая служба;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29922,
+      "cached": false,
+      "examples": [
+        "n0124",
+        "n0048",
+        "n0005",
+        "n0051",
+        "n0065"
+      ]
+    },
+    {
+      "id": "n0274",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 4,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Служба безопасности;Управление персоналом;Вахтовый посёлок и АХЧ;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29227,
+      "cached": false,
+      "examples": [
+        "n0231",
+        "n0189",
+        "n0281",
+        "n0282",
+        "n0046"
+      ]
+    },
+    {
+      "id": "n0278",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 4,
+        "polit": 2,
+        "social": 3,
+        "tech": 4,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Закупки и логистика;Финансы и экономика;GR и PR;Вахтовый посёлок и АХЧ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 36207,
+      "cached": false,
+      "examples": [
+        "n0269",
+        "n0373",
+        "n0324",
+        "n0136",
+        "n0286"
+      ]
+    },
+    {
+      "id": "n0292",
+      "true_relevant": 1,
+      "true_impact": 4,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 1,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Управление капитального строительства;ЗИФ",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29056,
+      "cached": false,
+      "examples": [
+        "n0282",
+        "n0281",
+        "n0048",
+        "n0231",
+        "n0046"
+      ]
+    },
+    {
+      "id": "n0293",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 3,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Финансы и экономика;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32446,
+      "cached": false,
+      "examples": [
+        "n0282",
+        "n0281",
+        "n0125",
+        "n0124",
+        "n0005"
+      ]
+    },
+    {
+      "id": "n0294",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 2,
+        "tech": 1,
+        "nature": 0
+      },
+      "departments": "GR и PR;Руководство компании;Финансы и экономика;Управление капитального строительства",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32285,
+      "cached": false,
+      "examples": [
+        "n0281",
+        "n0282",
+        "n0064",
+        "n0005",
+        "n0046"
+      ]
+    },
+    {
+      "id": "n0296",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 3,
+      "cats": {
+        "econ": 3,
+        "polit": 4,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32846,
+      "cached": false,
+      "examples": [
+        "n0338",
+        "n0286",
+        "n0285",
+        "n0290",
+        "n0324"
+      ]
+    },
+    {
+      "id": "n0299",
+      "true_relevant": 1,
+      "true_impact": -3,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Медицинская служба;Управление персоналом;Охрана труда и промышленная безопасность;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 50610,
+      "cached": false,
+      "examples": [
+        "n0044",
+        "n0322",
+        "n0102",
+        "n0177",
+        "n0354"
+      ]
+    },
+    {
+      "id": "n0300",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": -3,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 3,
+        "tech": 0,
+        "nature": 2
+      },
+      "departments": "Медицинская служба;Охрана труда и промышленная безопасность;Вахтовый посёлок и АХЧ;Управление персоналом;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 33824,
+      "cached": false,
+      "examples": [
+        "n0298",
+        "n0194",
+        "n0160",
+        "n0360",
+        "n0204"
+      ]
+    },
+    {
+      "id": "n0301",
+      "true_relevant": 1,
+      "true_impact": -2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 31041,
+      "cached": false,
+      "examples": [
+        "n0448",
+        "n0261",
+        "n0082",
+        "n0238",
+        "n0270"
+      ]
+    },
+    {
+      "id": "n0306",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 29795,
+      "cached": false,
+      "examples": [
+        "n0351",
+        "n0263",
+        "n0561",
+        "n0037",
+        "n0173"
+      ]
+    },
+    {
+      "id": "n0307",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 21197,
+      "cached": false,
+      "examples": [
+        "n0359",
+        "n0374",
+        "n0367",
+        "n0096",
+        "n0214"
+      ]
+    },
+    {
+      "id": "n0316",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 28230,
+      "cached": false,
+      "examples": [
+        "n0347",
+        "n0176",
+        "n0103",
+        "n0317",
+        "n0057"
+      ]
+    },
+    {
+      "id": "n0318",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 2,
+        "polit": 3,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Руководство компании;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 26344,
+      "cached": false,
+      "examples": [
+        "n0321",
+        "n0327",
+        "n0385",
+        "n0350",
+        "n0225"
+      ]
+    },
+    {
+      "id": "n0319",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 24476,
+      "cached": false,
+      "examples": [
+        "n0320",
+        "n0321",
+        "n0383",
+        "n0386",
+        "n0327"
+      ]
+    },
+    {
+      "id": "n0323",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 2,
+        "polit": 1,
+        "social": 2,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика;GR и PR;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31851,
+      "cached": false,
+      "examples": [
+        "n0324",
+        "n0343",
+        "n0360",
+        "n0384",
+        "n0269"
+      ]
+    },
+    {
+      "id": "n0325",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 1,
+        "polit": 2,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Управление капитального строительства;Экология",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "planned",
+      "latency_ms": 30326,
+      "cached": false,
+      "examples": [
+        "n0155",
+        "n0092",
+        "n0136",
+        "n0335",
+        "n0270"
+      ]
+    },
+    {
+      "id": "n0329",
+      "true_relevant": 1,
+      "true_impact": 2,
+      "relevant": 1,
+      "impact": 2,
+      "cats": {
+        "econ": 3,
+        "polit": 1,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Финансы и экономика;GR и PR;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31806,
+      "cached": false,
+      "examples": [
+        "n0384",
+        "n0343",
+        "n0324",
+        "n0360",
+        "n0269"
+      ]
+    },
+    {
+      "id": "n0332",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 30304,
+      "cached": false,
+      "examples": [
+        "n0357",
+        "n0477",
+        "n0009",
+        "n0432",
+        "n0351"
+      ]
+    },
+    {
+      "id": "n0333",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 1,
+      "impact": -1,
+      "cats": {
+        "econ": 0,
+        "polit": 2,
+        "social": 1,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "GR и PR;Служба безопасности;Руководство компании",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 32645,
+      "cached": false,
+      "examples": [
+        "n0350",
+        "n0330",
+        "n0358",
+        "n0346",
+        "n0086"
+      ]
+    },
+    {
+      "id": "n0345",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 19490,
+      "cached": false,
+      "examples": [
+        "n0253",
+        "n0394",
+        "n0007",
+        "n0038",
+        "n0154"
+      ]
+    },
+    {
+      "id": "n0361",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 1,
+        "polit": 0,
+        "social": 2,
+        "tech": 0,
+        "nature": 1
+      },
+      "departments": "Экология;GR и PR;Финансы и экономика",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 38893,
+      "cached": false,
+      "examples": [
+        "n0360",
+        "n0343",
+        "n0140",
+        "n0092",
+        "n0164"
+      ]
+    },
+    {
+      "id": "n0364",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 19881,
+      "cached": false,
+      "examples": [
+        "n0365",
+        "n0363",
+        "n0253",
+        "n0342",
+        "n0126"
+      ]
+    },
+    {
+      "id": "n0371",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 23138,
+      "cached": false,
+      "examples": [
+        "n0087",
+        "n0386",
+        "n0111",
+        "n0509",
+        "n0154"
+      ]
+    },
+    {
+      "id": "n0377",
+      "true_relevant": 1,
+      "true_impact": -1,
+      "relevant": 1,
+      "impact": -2,
+      "cats": {
+        "econ": 0,
+        "polit": 1,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "Закупки и логистика;Вахтовый посёлок и АХЧ;Управление персоналом",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "discussed",
+      "latency_ms": 38948,
+      "cached": false,
+      "examples": [
+        "n0313",
+        "n0102",
+        "n0044",
+        "n0273",
+        "n0322"
+      ]
+    },
+    {
+      "id": "n0378",
+      "true_relevant": 1,
+      "true_impact": 1,
+      "relevant": 1,
+      "impact": 1,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 2,
+        "nature": 1
+      },
+      "departments": "Энергетика и ГЭС",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 29811,
+      "cached": false,
+      "examples": [
+        "n0397",
+        "n0423",
+        "n0419",
+        "n0455",
+        "n0471"
+      ]
+    },
+    {
+      "id": "n0390",
+      "true_relevant": 0,
+      "true_impact": 0,
+      "relevant": 0,
+      "impact": 0,
+      "cats": {
+        "econ": 0,
+        "polit": 0,
+        "social": 0,
+        "tech": 0,
+        "nature": 0
+      },
+      "departments": "",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "unknown",
+      "latency_ms": 28921,
+      "cached": false,
+      "examples": [
+        "n0501",
+        "n0246",
+        "n0449",
+        "n0232",
+        "n0205"
+      ]
+    },
+    {
+      "id": "n0395",
+      "true_relevant": 1,
+      "true_impact": 3,
+      "relevant": 1,
+      "impact": 4,
+      "cats": {
+        "econ": 5,
+        "polit": 4,
+        "social": 3,
+        "tech": 2,
+        "nature": 0
+      },
+      "departments": "Руководство компании;ЗИФ;Финансы и экономика;GR и PR",
+      "needs_review": 0,
+      "rule": null,
+      "llm_status": "occurred",
+      "latency_ms": 31232,
+      "cached": false,
+      "examples": [
+        "n0286",
+        "n0290",
+        "n0279",
+        "n0288",
+        "n0338"
+      ]
+    }
+  ],
+  "test_labels_note": "Внимание: эталонные ответы тестовой выборки пока размечены черновиком Claude (claude_draft), а не людьми. Метрики предварительные; после ручной разметки замените data/test.csv и запустите scripts/evaluate_llm.py."
 }
