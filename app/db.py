@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS fetch_runs(
 CREATE TABLE IF NOT EXISTS fetch_items(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   run_id INTEGER, collected_at TEXT, published_at TEXT, source_name TEXT, source_group TEXT,
-  url TEXT,               -- ссылка на первоисточник
+  url TEXT,               -- прямая ссылка на статью (без utm-меток и якорей)
   title TEXT,
   status TEXT,            -- scored | duplicate | already_seen | older_than_reference | not_relevant | extract_failed
   news_id INTEGER, dup_of INTEGER, relevant INTEGER, impact INTEGER, note TEXT
@@ -78,9 +78,32 @@ def session():
         con.close()
 
 
+def _columns(con, table: str) -> set:
+    return {r["name"] for r in con.execute(f"PRAGMA table_info({table})")}
+
+
+def migrate(con) -> None:
+    """Дополняет существующую базу: новые поля журнала и очистка адресов статей от меток отслеживания."""
+    if "published_time" not in _columns(con, "fetch_items"):
+        con.execute("ALTER TABLE fetch_items ADD COLUMN published_time TEXT")   # время публикации ГГГГ-ММ-ДДTЧЧ:ММ, если источник его дал
+    con.execute("CREATE INDEX IF NOT EXISTS ix_fi_news ON fetch_items(news_id)")
+    if get_meta(con, "urls_clean_v1") != "1":
+        from .preprocess import norm_url
+        for table in ("fetch_items", "news"):
+            for r in con.execute(f"SELECT id, url FROM {table} WHERE url LIKE 'http%' AND (url LIKE '%?%' OR url LIKE '%#%')").fetchall():
+                clean = norm_url(r["url"])
+                if clean != r["url"]:
+                    try:
+                        con.execute(f"UPDATE {table} SET url=? WHERE id=?", (clean, r["id"]))
+                    except sqlite3.IntegrityError:   # такой адрес уже есть в news (UNIQUE): оставляем как было
+                        pass
+        set_meta(con, "urls_clean_v1", "1")
+
+
 def init() -> None:
     with session() as con:
         con.executescript(SCHEMA)
+        migrate(con)
 
 
 def set_meta(con, key: str, value: str) -> None:

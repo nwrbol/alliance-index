@@ -214,6 +214,29 @@ details summary { cursor: pointer; font-size: var(--font-size-caption); font-wei
 .tabs button:hover { background: var(--color-surface); }
 .tabs button.active { background: var(--color-primary); color: var(--color-primary-contrast); }
 
+/* ---------- журнал, «Материалы»: строки с раскрытием оценки ---------- */
+.card.light .filters input:not([type=checkbox]), .card.light .filters select { background-color: var(--color-surface-alt); border-color: transparent; }
+.jt tr.jrow td:nth-child(5), .jt tr.jrow td:nth-child(1) { white-space: nowrap; }
+.jt .impact { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; height: 36px; padding: 0 var(--space-2); border-radius: var(--radius-small); background: var(--color-surface-alt); color: var(--color-text); font-family: var(--font-number); font-size: 17px; font-weight: 500; letter-spacing: -0.02em; }
+.jt .impact.sev-high { background: var(--color-risk); color: var(--color-primary-contrast); }
+.jt .impact.sev-mid { background: var(--color-warning); color: var(--color-text); }
+.jt .impact.opp-high { background: var(--color-opportunity); color: var(--color-primary-contrast); }
+.jt th.sortable { cursor: pointer; user-select: none; }
+.jt th.sortable:hover, .jt th.sortable.on { color: var(--color-text); }
+.jt tr.jrow { cursor: pointer; }
+.jt tr.jrow:hover td, .jt tr.jrow:focus-visible td, .jt tr.jrow.open td { background: var(--color-surface-alt); }
+.jt tr.jrow.open td { border-bottom-color: transparent; }
+.jt tr.jdetail > td { padding: 0 0 var(--space-4); border-bottom: 1px solid var(--color-border); }
+.jpanel { border: 1px solid var(--color-text); border-radius: var(--radius-card); background: var(--color-surface); padding: var(--space-5); display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-5); position: sticky; left: 0; max-width: 100%; }
+.jpanel h3 { margin: var(--space-4) 0 var(--space-2); font-size: var(--font-size-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); }
+.jpanel .jblock > h3:first-child { margin-top: 0; }
+.jpanel .jwide { grid-column: 1 / -1; }
+.jpanel .jblock { min-width: 0; overflow-wrap: anywhere; }
+.jpanel p { margin: var(--space-2) 0; }
+.jbig { font-family: var(--font-number); font-size: 44px; font-weight: 500; line-height: 1.1; letter-spacing: -0.02em; }
+.cats .is-main { font-weight: 600; }
+.jtext { white-space: pre-wrap; font-size: var(--font-size-small); color: var(--color-text-muted); }
+
 /* статусы журнала (бейджи) */
 .st { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: var(--radius-pill); font-size: var(--font-size-caption); font-weight: 500; line-height: 1; white-space: nowrap; background: var(--color-surface); color: var(--color-text-muted); border: 1px solid var(--color-border); }
 .st::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
@@ -240,4 +263,5 @@ details summary { cursor: pointer; font-size: var(--font-size-caption); font-wei
   .filters select, .filters input { max-width: 100%; }
   .tabs { display: flex; overflow-x: auto; max-width: 100%; }
   .tabs button { flex: none; padding: 12px 14px; }
+  .jpanel { width: calc(100vw - 4 * var(--gutter)); grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
 }

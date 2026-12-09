@@ -33,7 +33,8 @@ def detect_lang(text: str) -> str:
 
 def norm_url(u: str) -> str:
     p = urlparse((u or "").strip())
-    q = [(k, v) for k, v in parse_qsl(p.query) if not k.lower().startswith(("utm_", "fbclid", "yclid"))]
+    # метки отслеживания не часть адреса статьи (utm_*, fbclid, yclid, gclid, ?from=rss); якорь (#...) отбрасывается ниже
+    q = [(k, v) for k, v in parse_qsl(p.query) if not (k.lower().startswith("utm_") or k.lower() in ("fbclid", "yclid", "gclid", "from", "ref"))]
     host = p.netloc.lower().removeprefix("www.")
     return urlunparse((p.scheme or "https", host, p.path.rstrip("/") or "/", "", urlencode(q), ""))
 

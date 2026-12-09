@@ -18,7 +18,7 @@ from .scorer import Scorer, flat
 WEB = config.ROOT / "web"
 templates = Jinja2Templates(directory=str(WEB / "templates"))
 csv.field_size_limit(10**9)
-CAT_LABELS = {"econ": "Экономический", "polit": "Политический", "social": "Социальный", "tech": "Технологический", "nature": "Природный"}
+CAT_LABELS = journal.CAT_LABELS
 
 
 @asynccontextmanager
@@ -84,8 +84,9 @@ def p_quality(request: Request):
 
 @app.get("/journal", response_class=HTMLResponse)
 def p_journal(request: Request):
-    return page(request, "journal.html", active="journal", groups=sorted({s["group"] for s in live.sources()}),
-                statuses=ITEM_STATUSES, sources=[s["name"] for s in live.sources()])
+    news = [s for s in live.sources() if live.is_news(s)]   # во вкладке «Материалы» только новостные источники (не показатели)
+    return page(request, "journal.html", active="journal", groups=sorted({s["group"] for s in news}),
+                statuses=ITEM_STATUSES, sources=[s["name"] for s in news], cat_options=CAT_LABELS, tones=journal.TONE_LABELS)
 
 
 @app.get("/settings", response_class=HTMLResponse)
@@ -93,8 +94,7 @@ def p_settings(request: Request):
     return page(request, "settings.html", active="settings", cfg=config.load())
 
 
-ITEM_STATUSES = {"scored": "оценено", "duplicate": "дубль", "already_seen": "уже было", "older_than_reference": "старше эталона",
-                 "not_relevant": "не касается", "extract_failed": "ошибка извлечения"}
+ITEM_STATUSES = journal.STATUS_LABELS
 
 
 # ---------------- API
@@ -111,23 +111,39 @@ def api_journal_sources():
         return {"items": journal.sources_state(con), "mode": config.load()["mode"]}
 
 
-def _jflt(source, group, status, from_, to, relevant):
-    return dict(source=source, group=group, status=status, dfrom=from_, dto=to, relevant=relevant)
+def _jflt(source, group, status, from_, to, relevant, category, tone, review, q):
+    return dict(source=source, group=group, status=status, dfrom=from_, dto=to, relevant=relevant, category=category, tone=tone,
+                review=review, q=q)
 
 
 @app.get("/api/journal/items")
 def api_journal_items(source: str = "", group: str = "", status: str = "", from_: str = Query("", alias="from"), to: str = "",
-                      relevant: int = 0, page: int = 1):
+                      relevant: int = 0, category: str = "", tone: str = "", review: int = 0, q: str = "",
+                      sort: str = "date", order: str = "desc", page: int = 1):
+    """Таблица «Материалы»: по строке на каждую спарсенную новость, с оценкой. Пагинация по 50."""
     with db.session() as con:
-        return journal.items(con, page=page, **_jflt(source, group, status, from_, to, relevant))
+        return journal.items(con, page=page, sort=sort, order=order, **_jflt(source, group, status, from_, to, relevant, category, tone, review, q))
 
 
 @app.get("/api/journal/items.csv")
 def api_journal_items_csv(source: str = "", group: str = "", status: str = "", from_: str = Query("", alias="from"), to: str = "",
-                          relevant: int = 0):
+                          relevant: int = 0, category: str = "", tone: str = "", review: int = 0, q: str = "",
+                          sort: str = "date", order: str = "desc"):
     with db.session() as con:
-        body = journal.items_csv(con, **_jflt(source, group, status, from_, to, relevant))
+        body = journal.items_csv(con, sort=sort, order=order, **_jflt(source, group, status, from_, to, relevant, category, tone, review, q))
     return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="journal_items.csv"'})
+
+
+@app.get("/api/journal/items/{item_id}")
+def api_journal_item(item_id: int):
+    """Подробности строки для раскрытия (оценка, как получена, сбор). Грузится только при раскрытии."""
+    scorer = getattr(app.state, "scorer", None)
+    refs = {x["id"]: x for x in scorer.ref.rows} if scorer else {}
+    with db.session() as con:
+        d = journal.item_detail(con, item_id, refs)
+    if not d:
+        raise HTTPException(404, "Запись журнала не найдена")
+    return d
 
 
 @app.get("/api/journal/indicators")

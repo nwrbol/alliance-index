@@ -1,0 +1,118 @@
+{
+  "test": {
+    "n": 100,
+    "n_relevant": 66,
+    "f1_relevant": 0.9705882352941176,
+    "accuracy_by_group": {
+      "relevant_context": 1.0,
+      "hard_negative": 0.8260869565217391,
+      "easy_negative": 1.0,
+      "company": 1.0
+    },
+    "macro_group_accuracy": 0.9565217391304348,
+    "precision_relevant": 0.9428571428571428,
+    "recall_relevant": 1.0,
+    "confusion_relevant": {
+      "tp": 66,
+      "fp": 4,
+      "fn": 0,
+      "tn": 30
+    },
+    "recall_big": 1.0,
+    "n_big": 13,
+    "sign_accuracy": 0.8888888888888888,
+    "tone_accuracy": 0.88,
+    "mae_impact": 0.62,
+    "mae_categories": {
+      "econ": 0.38,
+      "polit": 0.42,
+      "social": 0.27,
+      "tech": 0.65,
+      "nature": 0.23
+    },
+    "dept_precision": 0.6910112359550562,
+    "dept_recall": 0.6473684210526316,
+    "needs_review_share": 0.17,
+    "errors": [
+      {
+        "title": "Подрядчик по строительству перинатального центра получил лицензию после тендера",
+        "true_impact": 0,
+        "pred_impact": 1,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "title": "Правительство создало фонд по развитию регионов. Centerra туда перечислит $5 млн",
+        "true_impact": 0,
+        "pred_impact": 1,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "title": "Освобождение Осмонбека Артыкбаева. Жители Токтогула приветствуют решение суда",
+        "true_impact": 0,
+        "pred_impact": -1,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "title": "Президент: Кыргызстану необходимо оперативное внедрение цифровой экономики",
+        "true_impact": 0,
+        "pred_impact": 2,
+        "kind": "ложное срабатывание",
+        "err": 10
+      },
+      {
+        "title": "Artem Novikov promises to pay attention to ecology when developing Jerooy",
+        "true_impact": -1,
+        "pred_impact": 3,
+        "kind": "сильная ошибка влияния",
+        "err": 4
+      },
+      {
+        "title": "Шыкмаматов: В Джеруе обязательно должна быть госдоля",
+        "true_impact": -2,
+        "pred_impact": 2,
+        "kind": "сильная ошибка влияния",
+        "err": 4
+      },
+      {
+        "title": "Цифра дня. 14,6 миллиарда кубометров воды в Токтогульском водохранилище",
+        "true_impact": 1,
+        "pred_impact": -2,
+        "kind": "сильная ошибка влияния",
+        "err": 3
+      },
+      {
+        "title": "Возмещение ущерба Джерую хотят переложить на страховые компании",
+        "true_impact": 2,
+        "pred_impact": -1,
+        "kind": "сильная ошибка влияния",
+        "err": 3
+      },
+      {
+        "title": "Кыргызстан Казакстан менен талаштуу бажы маселелери боюнча сүйлөшүүлөрдү жүргүзү",
+        "true_impact": -1,
+        "pred_impact": 2,
+        "kind": "сильная ошибка влияния",
+        "err": 3
+      },
+      {
+        "title": "Лучше чем ожидали – разработка Джеруя в этом году превзошла ожидания",
+        "true_impact": 3,
+        "pred_impact": 0,
+        "kind": "сильная ошибка влияния",
+        "err": 3
+      }
+    ]
+  },
+  "grid": [],
+  "params": {
+    "k": 7,
+    "min_similarity": 0.45,
+    "weight_power": 4
+  },
+  "big_event_abs_impact": 4,
+  "reference_size": 458,
+  "test_labels_note": "Внимание: эталонные ответы тестовой выборки пока размечены черновиком Claude (claude_draft), а не людьми. Метрики предварительные; после ручной разметки замените data/test.csv и запустите scripts/evaluate.py."
+}

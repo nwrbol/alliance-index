@@ -6,7 +6,7 @@ import json
 import re
 import threading
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 import feedparser
 from bs4 import BeautifulSoup
@@ -74,14 +74,18 @@ def parse_rss(text: str) -> list[dict]:
     feed = feedparser.parse(text)
     out = []
     for e in feed.entries:
-        pub = ""
+        pub, pub_time = "", ""
         for key in ("published_parsed", "updated_parsed"):
             if getattr(e, key, None):
-                pub = "%04d-%02d-%02d" % getattr(e, key)[:3]
+                t = getattr(e, key)   # feedparser отдаёт UTC
+                dt = datetime(*t[:6], tzinfo=timezone.utc)
+                pub_time = common.to_local_iso(dt)   # время в Бишкеке
+                pub = pub_time[:10]
                 break
         link = e.get("link", "")
         if link:
-            out.append({"url": link, "title": clean_text(e.get("title", "")), "summary": _strip_html(e.get("summary", "")), "published_at": pub})
+            out.append({"url": link, "title": clean_text(e.get("title", "")), "summary": _strip_html(e.get("summary", "")),
+                        "published_at": pub, "published_time": pub_time})
     return out
 
 
@@ -98,7 +102,7 @@ def parse_list_page(html: str, base_url: str, selector: str) -> list[dict]:
             continue
         seen.add(key)
         title = clean_text(a.get_text(" ", strip=True))
-        out.append({"url": href, "title": title if len(title) > 8 else "", "summary": "", "published_at": ""})
+        out.append({"url": href, "title": title if len(title) > 8 else "", "summary": "", "published_at": "", "published_time": ""})
     return out
 
 
@@ -121,10 +125,11 @@ def _seen_urls(con, urls: list[str]) -> set[str]:
     return known
 
 
-def log_item(con, run_id, src, status, url, title="", published_at="", news_id=None, dup_of=None, relevant=None, impact=None, note=""):
-    con.execute("INSERT INTO fetch_items(run_id,collected_at,published_at,source_name,source_group,url,title,status,news_id,dup_of,relevant,impact,note) "
-                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (run_id, now_iso(), published_at, src["name"], src["group"], url, title, status, news_id, dup_of, relevant, impact, note))
+def log_item(con, run_id, src, status, url, title="", published_at="", news_id=None, dup_of=None, relevant=None, impact=None, note="",
+             published_time=""):
+    con.execute("INSERT INTO fetch_items(run_id,collected_at,published_at,published_time,source_name,source_group,url,title,status,news_id,dup_of,relevant,impact,note) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (run_id, now_iso(), published_at, published_time or "", src["name"], src["group"], url, title, status, news_id, dup_of, relevant, impact, note))
 
 
 def start_run(src: dict) -> int:
@@ -207,7 +212,8 @@ class Collector:
                     if c["key"] in reference_urls():
                         with WRITE_LOCK, db.session() as con:
                             if not con.execute("SELECT 1 FROM fetch_items WHERE url=?", (c["key"],)).fetchone():
-                                log_item(con, run_id, src, "already_seen", c["key"], c["title"], c["published_at"], note="адрес уже есть в эталоне")
+                                log_item(con, run_id, src, "already_seen", c["key"], c["title"], c["published_at"], note="адрес уже есть в эталоне",
+                                         published_time=c.get("published_time", ""))
                 else:
                     fresh.append(c)
             limit = config.load()["live"]["max_per_source"]
@@ -244,14 +250,18 @@ class Collector:
             p.update(status="extract_failed", note={"robots_denied": "robots.txt запрещает статью"}.get(a.status, a.error))
             return p
         title, text, pub = common_extract(a.text, c["url"])
+        ptime = common.extract_published_time(a.text) or c.get("published_time", "")
+        p["ptime"] = ptime
         if len(text) < 80:
             p.update(status="extract_failed", note="из страницы не удалось извлечь текст статьи")
             return p
         date_note = ""
+        if ptime:
+            pub = ptime[:10]
         if not pub:
             pub = c["published_at"]
         if not pub:
-            pub, date_note = date.today().isoformat(), "date_from_collect"
+            pub, date_note = date.today().isoformat(), "date_from_collect"   # дата сбора вместо даты публикации: так и помечается в журнале
         if pub <= ref_last:
             p.update(status="older_than_reference", pub=pub)
             return p
@@ -267,25 +277,26 @@ class Collector:
         c = p["cand"]
         url, title = c["key"], p.get("title") or c["title"]
         pub = p.get("pub") or c["published_at"]
+        ptime = p.get("ptime") or c.get("published_time", "")
         st = p["status"]
         if st in ("older_than_reference", "extract_failed", "not_relevant"):
             if st == "extract_failed":
                 stats["failed"] += 1
-            log_item(con, run_id, src, st, url, title, pub, relevant=0 if st == "not_relevant" else None, note=p["note"])
+            log_item(con, run_id, src, st, url, title, pub, relevant=0 if st == "not_relevant" else None, note=p["note"], published_time=ptime)
             return
         out = pipeline.ingest(con, self.scorer, {"title": title, "text": p["text"], "source": src["name"], "url": url, "published_at": pub})
         if out is None:
-            log_item(con, run_id, src, "already_seen", url, title, pub, note="адрес уже есть в базе")
+            log_item(con, run_id, src, "already_seen", url, title, pub, note="адрес уже есть в базе", published_time=ptime)
             return
         if out["dup"]:
             stats["dup"] += 1
-            log_item(con, run_id, src, "duplicate", url, title, pub, news_id=out["news_id"], dup_of=out["dup"], note=p["note"])
+            log_item(con, run_id, src, "duplicate", url, title, pub, news_id=out["news_id"], dup_of=out["dup"], note=p["note"], published_time=ptime)
             return
         sc = out["score"]
         stats["new"] += 1
         stats["relevant"] += 1 if sc["relevant"] else 0
         log_item(con, run_id, src, "scored" if sc["relevant"] else "not_relevant", url, title, pub, news_id=out["news_id"],
-                 relevant=sc["relevant"], impact=sc["impact"], note=p["note"])
+                 relevant=sc["relevant"], impact=sc["impact"], note=p["note"], published_time=ptime)
 
     # --- показатель
     def run_indicator(self, src: dict) -> dict:

@@ -13,13 +13,18 @@
 
 <section id="tab-items" class="card light" hidden>
   <form id="jf" class="filters small">
-    <label>Источник <select name="source"><option value="">все</option>{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
-    <label>Группа <select name="group"><option value="">все</option>{% for g in groups %}<option>{{ g }}</option>{% endfor %}</select></label>
-    <label>Статус <select name="status"><option value="">все</option>{% for k, v in statuses.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
     <label>С <input type="date" name="from"></label>
     <label>По <input type="date" name="to"></label>
+    <label>Группа <select name="group"><option value="">все</option>{% for g in groups %}<option>{{ g }}</option>{% endfor %}</select></label>
+    <label>Источник <select name="source"><option value="">все</option>{% for s in sources %}<option>{{ s }}</option>{% endfor %}</select></label>
+    <label>Категория <select name="category"><option value="">все</option>{% for k, v in cat_options.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Тон <select name="tone"><option value="">все</option>{% for k, v in tones.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Статус <select name="status"><option value="">все</option>{% for k, v in statuses.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    <label>Поиск по заголовку <input type="search" name="q" placeholder="слово из заголовка"></label>
     <label class="check"><input type="checkbox" name="relevant" value="1"> только касающиеся компании</label>
+    <label class="check"><input type="checkbox" name="review" value="1"> только требующие проверки</label>
     <button class="btn" type="submit">Показать</button>
+    <button class="btn ghost" type="button" id="jf-reset">Сбросить</button>
     <a id="csv-link" class="btn ghost" href="/api/journal/items.csv">Скачать CSV</a>
   </form>
   <p class="small muted" id="items-count"></p>

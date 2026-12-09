@@ -3,6 +3,7 @@
 import threading
 import time
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 
 import httpx
@@ -67,3 +68,52 @@ def extract_article(html: str, url: str) -> tuple[str, str, str]:
     meta = trafilatura.extract_metadata(html, default_url=url)
     text = trafilatura.extract(html, url=url, include_comments=False, favor_precision=True) or ""
     return ((meta.title if meta and meta.title else "").strip(), text.strip(), (meta.date[:10] if meta and meta.date else ""))
+
+
+# ---------------------------------------------------------------- время публикации
+LOCAL_TZ = timezone(timedelta(hours=6))   # Кыргызстан: UTC+6 круглый год, без перехода на летнее время
+
+
+def to_local_iso(dt: datetime) -> str:
+    """Дата и время в часовом поясе Бишкека, 'ГГГГ-ММ-ДДTЧЧ:ММ'. Время без пояса считаем местным."""
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(LOCAL_TZ)
+    return dt.strftime("%Y-%m-%dT%H:%M")
+
+
+def parse_time(value: str) -> str:
+    """ISO-подобная строка → 'ГГГГ-ММ-ДДTЧЧ:ММ'. Если во входе нет времени (только дата) — пустая строка: время не выдумываем."""
+    v = (value or "").strip()
+    if len(v) < 16 or "T" not in v.replace(" ", "T", 1):
+        return ""
+    try:
+        return to_local_iso(datetime.fromisoformat(v.replace("Z", "+00:00").replace(" ", "T", 1)))
+    except ValueError:
+        return ""
+
+
+def extract_published_time(html: str) -> str:
+    """Время публикации статьи из метаданных страницы (article:published_time, JSON-LD datePublished, <time datetime>).
+    Пустая строка, если источник времени не отдаёт."""
+    if not html:
+        return ""
+    try:
+        from bs4 import BeautifulSoup
+        soup = BeautifulSoup(html, "lxml")
+    except Exception:
+        return ""
+    cands = []
+    for attrs in ({"property": "article:published_time"}, {"name": "article:published_time"}, {"itemprop": "datePublished"},
+                  {"property": "og:published_time"}, {"name": "pubdate"}, {"name": "date"}):
+        for m in soup.find_all("meta", attrs=attrs):
+            cands.append(m.get("content", ""))
+    for t in soup.find_all("time", attrs={"datetime": True}):
+        cands.append(t.get("datetime", ""))
+    for sc in soup.find_all("script", type="application/ld+json"):
+        import re
+        cands += re.findall(r'"datePublished"\s*:\s*"([^"]+)"', sc.string or sc.get_text() or "")
+    for c in cands:
+        t = parse_time(c)
+        if t:
+            return t
+    return ""

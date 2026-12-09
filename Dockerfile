@@ -7,6 +7,6 @@ RUN pip install -r requirements.txt
 COPY . .
 # модель скачивается при сборке образа, чтобы запуск работал без интернета
 RUN python scripts/download_model.py
-ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+ENV ALLIANCE_NO_VENV=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 EXPOSE 8000
-CMD ["python", "run.py"]
+CMD ["python", "run.py", "--no-browser"]

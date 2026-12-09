@@ -182,7 +182,7 @@ def test_journal_csv_and_filters(env):
         assert journal.items(con, status="duplicate")["total"] == 0
         assert journal.items(con, relevant=1)["total"] == 1
     rdr = list(csv.DictReader(io.StringIO(body.lstrip("\ufeff"))))
-    assert rdr[0]["url"] == "https://t.kg/n1" and rdr[0]["status"] == "scored"
+    assert rdr[0]["url"] == "https://t.kg/n1" and rdr[0]["status"] == "оценено"
 
 
 def test_offline_detection(env):

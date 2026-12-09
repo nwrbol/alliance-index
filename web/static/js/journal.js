@@ -31,36 +31,140 @@ async function loadSources() {
     <p class="small muted">Последние 5 столбцов — за 24 часа. «Новых» — оценённые материалы без дублей.</p>`;
 }
 
+// ---------- «Материалы»: таблица всех спарсенных новостей с оценкой, строка раскрывается подробной оценкой
+let sortKey = "date", sortOrder = "desc", openId = null;
+
 function filterQuery() {
   const fd = new FormData(document.getElementById("jf"));
   const q = new URLSearchParams();
-  for (const k of ["source", "group", "status", "from", "to"]) if (fd.get(k)) q.set(k, fd.get(k));
-  if (fd.get("relevant")) q.set("relevant", 1);
+  for (const k of ["source", "group", "status", "from", "to", "category", "tone", "q"]) if (fd.get(k) && String(fd.get(k)).trim()) q.set(k, String(fd.get(k)).trim());
+  for (const k of ["relevant", "review"]) if (fd.get(k)) q.set(k, 1);
+  q.set("sort", sortKey); q.set("order", sortOrder);
   return q;
+}
+
+// 'ГГГГ-ММ-ДД[ ЧЧ:ММ]' → 'ДД.ММ.ГГГГ[ ЧЧ:ММ]'
+function fmtPub(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(s || "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}${m[4] ? " " + m[4] : ""}` : (s || "—");
+}
+const impactBadge = i => i.impact == null ? '<span class="muted">—</span>' : `<span class="impact ${severity(i.impact)}">${signed(i.impact)}</span>`;
+const catCell = i => i.main_category_label ? `${esc(i.main_category_label)} · <b>${i.main_category_score}</b>` : '<span class="muted">—</span>';
+const toneCell = i => i.tone_label ? `<span class="${i.tone === "positive" ? "pos" : i.tone === "negative" ? "neg" : "zero"}">${esc(i.tone_label)}</span>` : '<span class="muted">—</span>';
+
+function itemRow(i) {
+  return `<tr class="jrow" data-id="${i.id}" tabindex="0">
+    <td>${esc(fmtPub(i.published_at))}${i.date_is_collected ? '<div class="note">дата сбора</div>' : ""}</td>
+    <td>${esc(i.group)}</td>
+    <td>${link(i.url, i.source_name)} <span class="muted">↗</span></td>
+    <td>${esc(i.title || "(без заголовка)")}${i.needs_review ? ' <span class="chip review">проверить</span>' : ""}</td>
+    <td>${catCell(i)}</td><td>${impactBadge(i)}</td><td>${toneCell(i)}</td><td>${st(i.status)}</td></tr>`;
+}
+
+function sortHead(key, label) {
+  const on = sortKey === key;
+  return `<th class="sortable${on ? " on" : ""}" data-sort="${key}" title="Сортировать">${label}${on ? (sortOrder === "asc" ? " ▲" : " ▼") : ""}</th>`;
 }
 
 async function loadItems(page) {
   currentPage = page;
+  openId = null;
   const q = filterQuery();
   document.getElementById("csv-link").href = "/api/journal/items.csv?" + q.toString();
   q.set("page", page);
   const r = await api("/api/journal/items?" + q.toString());
   document.getElementById("items-count").textContent = `Найдено материалов: ${r.total}`;
-  const rows = r.items.map(i => {
-    let extra = "";
-    if (i.status === "scored" || i.status === "not_relevant") {
-      extra = i.news_id && i.status === "scored" ? `<b class="${signClass(i.impact)}">${signed(i.impact)}</b> · <a href="/event/${i.news_id}">карточка события</a>` : (i.impact != null ? signed(i.impact) : "");
-    } else if (i.status === "duplicate") {
-      extra = `<a href="/event/${i.dup_of}">исходное событие</a>`;
-    }
-    return `<tr><td>${esc(fmtTime(i.collected_at))}</td><td>${esc((i.published_at || "").slice(0, 10))}</td><td>${esc(i.source_name)}</td>
-      <td>${link(i.url, i.title || i.url)}${i.note ? `<div class="note">${esc(i.note)}</div>` : ""}</td><td>${st(i.status)}</td><td>${extra}</td></tr>`;
-  }).join("");
+  const demoEmpty = APP.mode === "demo" ? "Демо-режим: живой сбор выключен, спарсенных материалов нет. Запустите сайт с флагом --mode live." : "Материалов по этим фильтрам нет.";
   document.getElementById("items-box").innerHTML = r.items.length
-    ? `<table><tr><th>Собрано</th><th>Опубликовано</th><th>Источник</th><th>Заголовок (ссылка на первоисточник)</th><th>Статус</th><th>Результат</th></tr>${rows}</table>`
-    : '<p class="muted">Материалов по этим фильтрам нет.</p>';
+    ? `<table class="jt"><tr>${sortHead("date", "Дата публикации")}<th>Группа</th><th>Источник</th><th>Заголовок</th><th>Категория</th>${sortHead("impact", "Влияние")}<th>Тон</th><th>Статус</th></tr>${r.items.map(itemRow).join("")}</table>`
+    : `<p class="muted">${demoEmpty}</p>`;
+  document.querySelectorAll("#items-box th.sortable").forEach(th => th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) sortOrder = sortOrder === "desc" ? "asc" : "desc"; else { sortKey = k; sortOrder = "desc"; }
+    loadItems(1).catch(console.error);
+  }));
+  document.querySelectorAll("#items-box tr.jrow").forEach(tr => {
+    const toggle = e => { if (e.target.closest("a")) return; toggleRow(tr).catch(console.error); };
+    tr.addEventListener("click", toggle);
+    tr.addEventListener("keydown", e => { if (e.key === "Enter") toggle(e); });
+  });
   document.getElementById("pager").innerHTML = r.pages > 1
     ? `<button ${r.page <= 1 ? "disabled" : ""} onclick="loadItems(${r.page - 1})">← Назад</button><span>Страница ${r.page} из ${r.pages}</span><button ${r.page >= r.pages ? "disabled" : ""} onclick="loadItems(${r.page + 1})">Вперёд →</button>` : "";
+}
+
+async function toggleRow(tr) {
+  const id = tr.dataset.id;
+  document.querySelectorAll("#items-box tr.jdetail").forEach(x => x.remove());   // одновременно открыта одна строка
+  document.querySelectorAll("#items-box tr.jrow.open").forEach(x => x.classList.remove("open"));
+  if (openId === id) { openId = null; return; }
+  openId = id;
+  tr.classList.add("open");
+  const d = document.createElement("tr");
+  d.className = "jdetail";
+  d.innerHTML = '<td colspan="8"><div class="jpanel"><p class="muted">Загрузка…</p></div></td>';
+  tr.after(d);
+  try {
+    const it = await api("/api/journal/items/" + id);
+    if (openId === id) d.querySelector(".jpanel").innerHTML = panelHtml(it);
+    wirePanel(d);
+  } catch (e) { d.querySelector(".jpanel").innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+}
+
+function jcats(sc) {
+  return '<div class="cats">' + CATS.map(c => {
+    const v = sc.cats[c] || 0, main = sc.relevant && sc.main_category === c;
+    return `<span${main ? ' class="is-main"' : ""}>${esc(APP.catLabels[c])}</span><div class="bar"><i style="width:${v * 20}%; background:${cssVar("--cat-" + c)}"></i></div><b>${v}</b>`;
+  }).join("") + "</div>";
+}
+
+function scoreBlocks(it, sc, fromOriginal) {
+  const deps = sc.departments.length ? sc.departments.map(d => `<span class="tag">${esc(d)}</span>`).join("") : '<span class="muted small">не определены</span>';
+  const noRel = !sc.relevant;
+  const mods = sc.modifiers.map(m => `<li>${esc(m.label)}: ${esc(m.phrase)}${m.factor != null ? ` <b>×${Number(m.factor).toFixed(2)}</b>` : ""}</li>`).join("");
+  return `<div class="jblock"><h3>Оценка${fromOriginal ? " (исходной новости)" : ""}</h3>
+      <p>Касается компании: <b>${sc.relevant ? "да" : "нет"}</b> · тон: <b class="${sc.tone === "positive" ? "pos" : sc.tone === "negative" ? "neg" : "zero"}">${esc(sc.tone_label)}</b></p>
+      <div class="jbig ${signClass(sc.impact)}">${signed(sc.impact)}</div><div class="muted small">влияние на компанию, −5…+5</div>
+      ${noRel ? '<p class="small muted">Оценка 0 по всем пунктам: новость не касается компании.</p>' : ""}
+      ${jcats(sc)}
+      <div class="tags">${deps}</div>
+      <p>${esc(sc.explanation)}</p></div>
+    <div class="jblock"><h3>Как получена оценка</h3>
+      <p class="small">Метод: <b>${esc(sc.method)}</b> · уверенность: <b>${esc(sc.confidence)}</b>${sc.needs_review ? ' <span class="chip review">требует проверки</span>' : ""}</p>
+      ${sc.review_reasons.length ? `<p class="small muted">Причина: ${esc(sc.review_reasons.join("; "))}</p>` : ""}
+      ${!noRel && mods ? `<p class="small"><b>Поправки правил</b>${sc.rule_applied ? ` (сработало правило: ${esc({ critical: "критическое событие", reversal: "разворот" }[sc.rule_applied] || sc.rule_applied)})` : ""}</p><ul class="small">${mods}</ul>` : ""}
+      <h3>${noRel ? "Ближайшие новости эталона (почему «не касается»)" : "Похожие новости из эталона"}</h3>${neighborsTable(sc.neighbors)}</div>`;
+}
+
+function collectBlock(it) {
+  const dups = (it.duplicates || []).map(d => `<li>${link(d.url, d.source)} — ${esc(d.title)} <span class="muted">${esc(fmtPub(d.published_at))}</span></li>`).join("");
+  return `<div class="jblock"><h3>Сбор</h3>
+    <p class="small"><b>Статья:</b> ${link(it.url, it.url)}</p>
+    <p class="small">Источник: <b>${esc(it.source_name)}</b> · группа: ${esc(it.group)}</p>
+    <p class="small">Опубликовано: ${esc(fmtPub(it.published_at))}${it.date_is_collected ? ' <span class="muted">(это дата сбора: источник не указал дату публикации)</span>' : ""} · собрано: ${esc(fmtPub(it.collected_at))}</p>
+    ${dups ? `<p class="small"><b>Другие СМИ о том же событии (${it.duplicates.length}):</b></p><ul class="small">${dups}</ul>` : ""}
+    ${it.event_url ? `<p><a class="btn ghost" href="${esc(it.event_url)}">Открыть карточку события</a></p>` : ""}
+    ${it.text ? `<p><button type="button" class="btn ghost" data-act="text">Показать текст</button></p><p class="jtext" hidden>${esc(it.text)}</p>` : ""}</div>`;
+}
+
+function panelHtml(it) {
+  let head = "", body = "";
+  if (it.status === "duplicate" && it.original) {
+    head = `<div class="jblock jwide"><p><span class="st duplicate">дубль</span> ${esc(it.reason)}</p>
+      <p>Исходная новость: ${link(it.original.url, it.original.title)} <span class="muted">(${esc(it.original.source)})</span> · <a href="${esc(it.original.event_url)}">карточка события</a></p></div>`;
+  } else if (it.status !== "scored" && !it.score) {
+    head = `<div class="jblock jwide"><p><b>${esc(it.status_label)}.</b> ${esc(it.reason)}</p></div>`;
+  }
+  if (it.score) body = scoreBlocks(it, it.score, it.status === "duplicate");
+  return head + body + collectBlock(it);
+}
+
+function wirePanel(row) {
+  const b = row.querySelector('[data-act="text"]');
+  if (b) b.addEventListener("click", () => {
+    const t = row.querySelector(".jtext");
+    t.hidden = !t.hidden;
+    b.textContent = t.hidden ? "Показать текст" : "Скрыть текст";
+  });
 }
 
 async function loadIndicators() {
@@ -75,4 +179,5 @@ async function loadIndicators() {
 
 document.querySelectorAll("#tabs button").forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
 document.getElementById("jf").addEventListener("submit", e => { e.preventDefault(); loadItems(1).catch(console.error); });
+document.getElementById("jf-reset").addEventListener("click", () => { document.getElementById("jf").reset(); sortKey = "date"; sortOrder = "desc"; loadItems(1).catch(console.error); });
 showTab(["sources", "items", "indicators"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "sources");
