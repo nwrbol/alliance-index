@@ -20,7 +20,7 @@ def collect() -> tuple[list[dict], dict]:
             links = []
             for a in soup.select(src["link_selector"]):
                 href = urljoin(src["url"], a.get("href", ""))
-                if href not in links and href != src["url"]:
+                if href not in links and href.rstrip("/") != src["url"].rstrip("/") and not href.rstrip("/").endswith("/news"):
                     links.append(href)
             n = 0
             for href in links[: cfg["max_per_source"]]:

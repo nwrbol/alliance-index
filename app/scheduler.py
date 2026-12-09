@@ -4,7 +4,7 @@ from datetime import datetime
 
 from apscheduler.schedulers.background import BackgroundScheduler
 
-from . import config, db, index, indicators, pipeline
+from . import config, db, digest, index, indicators, pipeline
 from .collectors import rss, sites
 
 _scheduler = None
@@ -41,6 +41,7 @@ def run_cycle(scorer) -> dict:
         res = index.compute(con, datetime.now().date().isoformat())
         index.save(con, res)
         status["index"] = round(res["value"], 2)
+        digest.write_files(con)  # data/digest.md и data/digest.json для корпоративного дайджеста
         db.set_meta(con, "last_collect", pipeline.now_iso())
         db.set_meta(con, "last_cycle", json.dumps(status, ensure_ascii=False))
     return status

@@ -1,7 +1,7 @@
 """Демо-режим: проигрывает data/demo_news.csv по датам и загружает историю показателей. Данные помечены как демо."""
 import csv
 
-from . import config, db, index, indicators, pipeline
+from . import config, db, digest, index, indicators, pipeline
 from .scorer import Scorer
 
 csv.field_size_limit(10**9)
@@ -12,6 +12,7 @@ def load(scorer: Scorer, force: bool = False) -> dict:
     with db.session() as con:
         if not force and db.get_meta(con, "demo_loaded") == "1":
             index.rebuild(con, cfg["start"], cfg["end"])  # веса/масштаб могли измениться в config.yaml
+            digest.write_files(con)
             return {"skipped": True}
         con.executescript("DELETE FROM contributions; DELETE FROM index_history; DELETE FROM indicators; "
                           "DELETE FROM neighbors; DELETE FROM scores; DELETE FROM news;")
@@ -27,4 +28,5 @@ def load(scorer: Scorer, force: bool = False) -> dict:
         days = index.rebuild(con, cfg["start"], cfg["end"])
         db.set_meta(con, "demo_loaded", "1")
         db.set_meta(con, "as_of", cfg["end"])
+        digest.write_files(con)
         return {"news": n, "days": days}

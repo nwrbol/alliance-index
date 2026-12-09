@@ -127,15 +127,18 @@ feed:
 scheduler:
   interval_minutes: 15
 live:
-  user_agent: "AllianceIndexBot/1.0 (прототип; вежливый сбор)"
+  user_agent: "AllianceIndexBot/1.0 (prototype; polite crawler; respects robots.txt)"
   pause_seconds: 1.5
   timeout_seconds: 15
   max_per_source: 15
-  rss_sources:
+  rss_sources:                # адреса лент проверены вручную 2026-12-09; при смене сайтов обновить
     - {name: 24.kg, url: "https://24.kg/rss/", kind: media}
-    - {name: Kaktus.media, url: "https://kaktus.media/?lable=8&rss=1", kind: media}
-    - {name: AKIpress, url: "https://akipress.org/rss/news.rss", kind: media}
+    - {name: Economist.kg, url: "https://economist.kg/rss/", kind: media}
     - {name: Kabar, url: "https://ru.kabar.kg/rss/", kind: media}
+    - {name: AKIpress, url: "https://kg.akipress.org/rss/", kind: media}
+    - {name: Tazabek, url: "https://www.tazabek.kg/rss", kind: media}
+    - {name: Kloop, url: "https://kloop.kg/feed/", kind: media}
+    - {name: Sputnik Кыргызстан, url: "https://ru.sputnik.kg/export/rss2/archive/index.xml", kind: media}
   site_sources:
     - {name: МЧС КР, url: "https://mchs.gov.kg/ru/news", kind: official, link_selector: "a[href*='/news/']"}
 demo:
