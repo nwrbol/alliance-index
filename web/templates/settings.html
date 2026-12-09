@@ -20,29 +20,30 @@
     <table><tr><th>Показатель</th><th>Вес</th><th>Направление</th></tr>
     {% for k, w in cfg.indicators.weights.items() %}<tr><td>{{ cfg.indicators.labels[k] }}</td><td>{{ w }}</td><td>{{ '↑ рост = плюс' if cfg.indicators.direction[k] > 0 else '↓ рост = минус' }}{{ ' (слабо)' if cfg.indicators.direction[k]|abs < 1 }}</td></tr>{% endfor %}</table>
     <p class="small muted">Нормализация: z-оценка за {{ cfg.indicators.zscore_window_days }} дней, усиление ×{{ cfg.indicators.zscore_gain }}, ограничение ±5.</p></section>
-  <section class="card"><h2>Поиск соседей и пороги</h2>
+  <section class="card"><h2>Ядро оценки: локальная модель</h2>
     <table>
-      <tr><td>k (число соседей)</td><td>{{ cfg.neighbors.k }}</td></tr>
-      <tr><td>Минимальное сходство «касается»</td><td>{{ cfg.neighbors.min_similarity }}</td></tr>
-      <tr><td>Доля релевантных соседей</td><td>{{ cfg.neighbors.relevant_share }}</td></tr>
-      <tr><td>Серая зона доли (проверка)</td><td>{{ cfg.neighbors.review_band|join(' – ') }}</td></tr>
-      <tr><td>Разница голосов «+»/«−» для проверки</td><td>{{ cfg.neighbors.sign_margin }}</td></tr>
-      <tr><td>Порог подразделения</td><td>{{ cfg.neighbors.dept_share }}</td></tr>
+      <tr><td>Модель</td><td>{{ cfg.llm_core.model_name }} ({{ cfg.llm_core.model_file }})</td></tr>
+      <tr><td>Сервер</td><td>llama.cpp, сборка {{ cfg.llm_core.llama_cpp_build }} ({{ cfg.llm_core.llama_variant }})</td></tr>
+      <tr><td>Температура / seed</td><td>{{ cfg.llm_core.temperature }} / {{ cfg.llm_core.seed }}</td></tr>
+      <tr><td>Версия подсказки</td><td>{{ cfg.llm_core.prompt_version }}</td></tr>
+      <tr><td>Примеров из эталона в подсказке</td><td>{{ cfg.llm_core.k_examples }} (минимум {{ cfg.llm_core.min_examples }}, иначе добор из постоянного набора)</td></tr>
+      <tr><td>Текста новости модели</td><td>{{ cfg.llm_core.text_chars }} символов</td></tr>
+      <tr><td>Защита от грубых ошибок</td><td>критические маркеры: {{ 'да' if cfg.llm_core.guard.critical else 'нет' }}, разворот: {{ 'да' if cfg.llm_core.guard.reversal else 'нет' }}, блокировки по месту: {{ 'да' if cfg.llm_core.guard.gate else 'нет' }}</td></tr>
+    </table>
+    <p class="small muted">Модель читает новость и заполняет оценку по схеме кейса; шкалы, список подразделений, примеры из эталона, проверка ответа и правила — наши.</p></section>
+  <section class="card"><h2>Подбор примеров, дубли, отсев шума</h2>
+    <table>
+      <tr><td>Подбор примеров</td><td>{{ cfg.retrieval.method|upper }} по эталону (без нейросети)</td></tr>
+      <tr><td>Дубли: сходство заголовков</td><td>≥ {{ cfg.dedup.title_ratio }} %</td></tr>
+      <tr><td>Дубли: сходство текстов (шинглы)</td><td>≥ {{ cfg.dedup.text_jaccard }}</td></tr>
+      <tr><td>Окно поиска дублей</td><td>{{ cfg.dedup.window_days }} дн.</td></tr>
+      <tr><td>Отсев шума до модели</td><td>{{ 'включён' if cfg.prefilter.enabled else 'выключен' }} (спорт, шоу-бизнес, кино — только явное)</td></tr>
     </table></section>
-  <section class="card"><h2>Модификаторы</h2>
+  <section class="card"><h2>Сбор и очередь</h2>
     <table>
-      <tr><td>Статус: произошло</td><td>×{{ cfg.modifiers.status.done }}</td></tr>
-      <tr><td>Статус: обсуждается / планируется</td><td>×{{ cfg.modifiers.status.planned }}</td></tr>
-      <tr><td>Статус: отменено / опровергнуто</td><td>×{{ cfg.modifiers.status.cancelled }}</td></tr>
-      <tr><td>Масштаб по числам</td><td>×{{ cfg.modifiers.scale.min }} … ×{{ cfg.modifiers.scale.max }}</td></tr>
-      <tr><td>Источник: официальный / СМИ / соцсети</td><td>×{{ cfg.modifiers.source.official }} / ×{{ cfg.modifiers.source.media }} / ×{{ cfg.modifiers.source.social }}</td></tr>
-      <tr><td>Бонус за доп. источник (максимум)</td><td>+{{ cfg.modifiers.source.extra_source_bonus }} (×{{ cfg.modifiers.source.max_factor }})</td></tr>
-    </table></section>
-  <section class="card"><h2>Сбор и LLM</h2>
-    <table>
-      <tr><td>Цикл планировщика</td><td>{{ cfg.scheduler.interval_minutes }} мин.</td></tr>
-      <tr><td>Второе мнение LLM</td><td>{{ 'включено' if cfg.llm.enabled else 'выключено' }}</td></tr>
       <tr><td>Окно проигрывания демо</td><td>{{ cfg.demo.start }} — {{ cfg.demo.end }}</td></tr>
+      <tr><td>Очередь оценки</td><td>один поток модели; новость ждёт, если модель недоступна</td></tr>
+      <tr><td>Повторов при невалидном ответе</td><td>{{ cfg.llm_core.retries }}</td></tr>
     </table></section>
 </div>
 {% endblock %}

@@ -2,6 +2,9 @@
 import csv
 import io
 import json
+import threading
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
@@ -11,9 +14,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import config, db, demo, digest, embedder, index, indicators, journal, live, scheduler
-from .preprocess import model_text
-from .scorer import Scorer, flat
+from . import config, db, demo, digest, index, indicators, journal, live, llm_server, scheduler, scoring_queue
+from .llm_client import Client, ModelBadOutput, ModelUnavailable
+from .llm_core import Scorer, flat
 
 WEB = config.ROOT / "web"
 templates = Jinja2Templates(directory=str(WEB / "templates"))
@@ -33,7 +36,9 @@ async def lifespan(app: FastAPI):
         except Exception:
             pass
     scheduler.start(app.state.scorer)
+    scoring_queue.start(app.state.scorer)   # фоновая очередь: новости ждут модель и оцениваются по одной
     yield
+    scoring_queue.stop()
 
 
 app = FastAPI(title="Индекс влияния — Альянс Алтын", lifespan=lifespan)
@@ -74,7 +79,7 @@ def p_event(request: Request, event_id: int):
 
 @app.get("/check", response_class=HTMLResponse)
 def p_check(request: Request):
-    return page(request, "check.html", active="check")
+    return page(request, "check.html", active="check", batch_limit=config.load()["llm_core"]["queue"]["batch_limit"])
 
 
 @app.get("/quality", response_class=HTMLResponse)
@@ -102,7 +107,27 @@ ITEM_STATUSES = journal.STATUS_LABELS
 def api_status():
     """Режим, время последнего сбора, сколько источников работает, признак «нет связи» — для верхней строки сайта."""
     with db.session() as con:
-        return live.status_summary(con)
+        out = live.status_summary(con)
+        out.update(queue_info(con))
+    return out
+
+
+_avail = {"t": 0.0, "v": False}
+_probe = Client()
+
+
+def model_available() -> bool:
+    """Отвечает ли сервер модели (проверка не чаще раза в 5 секунд)."""
+    import time
+    if time.time() - _avail["t"] > 5:
+        _avail.update(t=time.time(), v=_probe.available())
+    return _avail["v"]
+
+
+def queue_info(con) -> dict:
+    c = config.load()["llm_core"]
+    st = scoring_queue.stats(con)
+    return {"model_available": model_available(), "model_name": c["model_name"], "llama_cpp_build": c["llama_cpp_build"], **st}
 
 
 @app.get("/api/journal/sources")
@@ -240,7 +265,9 @@ def _events(dept, cat, dfrom, dto, review, limit):
         age = max((datetime.fromisoformat(today) - datetime.fromisoformat(r["published_at"][:10])).days, 0)
         r["rank_score"] = abs(r["impact"]) * 0.5 ** (age / hl)
     rows.sort(key=lambda r: (-r["rank_score"], r["published_at"]))
-    return {"items": rows[: (limit or cfg["feed"]["default_limit"])], "total": len(rows)}
+    with db.session() as con:   # критичное, но ещё не оценённое моделью: метка без числа влияния
+        pending = scoring_queue.pending_critical(con, today) if not (dept or cat or review) else []
+    return {"items": rows[: (limit or cfg["feed"]["default_limit"])], "total": len(rows), "pending": pending}
 
 
 @app.get("/api/events/{event_id}")
@@ -251,17 +278,10 @@ def api_event(event_id: int):
         if not r:
             raise HTTPException(404, "Событие не найдено")
         ev = _event_dict(r)
-        refs = {x["id"]: x for x in app.state.scorer.ref.rows}
-        ev["neighbors"] = []
-        for n in con.execute("SELECT ref_id,similarity,rank FROM neighbors WHERE news_id=? ORDER BY rank", (event_id,)):
-            ref = refs.get(n["ref_id"], {})
-            ev["neighbors"].append({"ref_id": n["ref_id"], "similarity": n["similarity"], "rank": n["rank"],
-                                    "title": ref.get("title", ""), "impact": ref.get("impact"), "url": ref.get("url", ""),
-                                    "relevant": ref.get("relevant"), "date": ref.get("date", "")})
+        ev["examples"] = journal.prompt_examples(con, event_id, {x["id"]: x for x in app.state.scorer.ref.rows})
+        ev["model_label"] = journal.model_label(ev)
         ev["duplicates"] = [dict(d) for d in con.execute(
             "SELECT source,url,title,published_at FROM news WHERE dup_of=? ORDER BY published_at", (event_id,))]
-        llm = con.execute("SELECT result FROM llm_checks WHERE news_id=?", (event_id,)).fetchone()
-        ev["llm"] = json.loads(llm["result"]) if llm else None
     return ev
 
 
@@ -273,20 +293,65 @@ class ScoreIn(BaseModel):
     url: str = ""
 
 
-def _score_one(item: dict, qvec=None) -> dict:
-    res = app.state.scorer.score(item.get("title", ""), item.get("text", ""), item.get("source", ""), item.get("url", ""),
-                                 item.get("date"), qvec=qvec)
+UNAVAILABLE = ("Модель оценки сейчас недоступна (сервер llama-server не отвечает), поэтому оценить новость нельзя. "
+               "Запустите сайт командой python run.py или установите модель: python scripts/setup_llm.py.")
+JOBS: dict[str, dict] = {}
+_pool = ThreadPoolExecutor(max_workers=1)   # «Проверить новость» идёт в одну очередь с моделью; сайт при этом не блокируется
+_jobs_lock = threading.Lock()
+
+
+def _score_one(item: dict) -> dict:
+    res = app.state.scorer.score(item.get("title", ""), item.get("text", ""), item.get("source", ""), item.get("url", ""), item.get("date"))
     out = flat(res)
-    out.update(neighbors=res["neighbors"][:5], details=res["details"], title=item.get("title", ""))
+    out.update(examples=res["examples"], details=res["details"], title=item.get("title", ""), llm={k: v for k, v in res["llm"].items() if k != "raw"},
+               model_label=journal.model_label({"llm_model": res["llm"].get("model"), "method": res["method"]}))
     return out
+
+
+def _run_job(job: dict, items: list[dict]) -> None:
+    job["state"] = "running"
+    out = []
+    try:
+        for i, item in enumerate(items):
+            job["progress"] = {"done": i, "total": len(items)}
+            out.append(_score_one(item))
+        job.update(state="done", items=out, progress={"done": len(items), "total": len(items)})
+    except ModelUnavailable:
+        job.update(state="error", error=UNAVAILABLE)
+    except ModelBadOutput as e:
+        job.update(state="error", error=f"Модель вернула ответ, который не прошёл проверку: {e}")
+    except Exception as e:  # noqa: BLE001
+        job.update(state="error", error=f"{type(e).__name__}: {e}")
+
+
+def _start_job(items: list[dict]) -> dict:
+    with _jobs_lock:
+        for k in list(JOBS)[:-40]:   # старые задачи не копим
+            JOBS.pop(k, None)
+        job = {"id": uuid.uuid4().hex, "state": "queued", "progress": {"done": 0, "total": len(items)}}
+        JOBS[job["id"]] = job
+    _pool.submit(_run_job, job, items)
+    return job
 
 
 @app.post("/api/score")
 def api_score(body: ScoreIn):
-    """Оценка новости из формы; в базу не сохраняется."""
+    """Оценка новости из формы; в базу не сохраняется. Асинхронно: возвращает job, результат — GET /api/score/{job}."""
     if not body.title.strip():
         raise HTTPException(422, "Нужен заголовок")
-    return _score_one(body.model_dump())
+    return {"job": _start_job([body.model_dump()])["id"]}
+
+
+@app.get("/api/score/{job_id}")
+def api_score_job(job_id: str):
+    job = JOBS.get(job_id)
+    if not job:
+        raise HTTPException(404, "Задача не найдена (возможно, сервер перезапускался)")
+    out = {k: job.get(k) for k in ("id", "state", "progress", "error")}
+    if job["state"] == "done":
+        out["items"] = job["items"]
+        out["result"] = job["items"][0] if len(job["items"]) == 1 else None
+    return out
 
 
 @app.post("/api/score/batch")
@@ -295,8 +360,9 @@ async def api_score_batch(file: UploadFile = File(...)):
     rows = [r for r in csv.DictReader(io.StringIO(raw)) if (r.get("title") or "").strip()]
     if not rows:
         raise HTTPException(422, "В CSV нет строк с колонкой title (ожидаются title,text,source,date)")
-    vecs = embedder.embed([model_text(r.get("title", ""), r.get("text", "")) for r in rows[:200]])
-    return {"items": [_score_one({**r, "date": r.get("date", "")}, v) for r, v in zip(rows[:200], vecs)]}
+    limit = config.load()["llm_core"]["queue"]["batch_limit"]
+    job = _start_job([{**r, "date": r.get("date", "")} for r in rows[:limit]])
+    return {"job": job["id"], "total": min(len(rows), limit), "truncated": len(rows) > limit, "limit": limit}
 
 
 @app.get("/api/digest")
@@ -307,16 +373,22 @@ def api_digest():
 
 @app.get("/api/metrics")
 def api_metrics():
+    """Метрики качества: текущие (Qwen) и базовые (прежняя система, data/metrics_knn_baseline.json) — для таблицы «было → стало»."""
     p = config.path("metrics")
     if not p.exists():
         return {"available": False}
-    return {"available": True, **json.loads(p.read_text(encoding="utf-8"))}
+    out = {"available": True, **json.loads(p.read_text(encoding="utf-8"))}
+    b = config.ROOT / "data" / "metrics_knn_baseline.json"
+    if b.exists():
+        base = json.loads(b.read_text(encoding="utf-8"))
+        out["baseline"] = {k: base.get(k) for k in ("label", "test", "no_rules")}
+    return out
 
 
 @app.get("/api/health")
 def api_health():
     with db.session() as con:
         n_news = con.execute("SELECT COUNT(*) FROM news").fetchone()[0]
-        return {"status": "ok", "model_loaded": embedder.is_loaded(), "mode": config.load()["mode"], "as_of": as_of(),
-                "news": n_news, "reference_size": len(app.state.scorer.ref.rows),
-                "last_collect": db.get_meta(con, "last_collect"), "collect": live.status_summary(con)}
+        return {"status": "ok", "model_available": model_available(), "model": config.load()["llm_core"]["model_name"], "mode": config.load()["mode"],
+                "as_of": as_of(), "news": n_news, "reference_size": len(app.state.scorer.ref.rows),
+                "last_collect": db.get_meta(con, "last_collect"), "collect": live.status_summary(con), **queue_info(con)}

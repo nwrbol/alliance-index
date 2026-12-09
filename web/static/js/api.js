@@ -26,11 +26,13 @@ function catBars(ev) {
     return `<span>${esc(APP.catLabels[c])}</span><div class="bar"><i style="width:${v * 20}%; background:${cssVar("--cat-" + c)}"></i></div><b>${v}</b>`;
   }).join("") + "</div>";
 }
-function neighborsTable(ns) {
-  if (!ns || !ns.length) return '<p class="muted small">Соседей нет.</p>';
-  return '<table><tr><th>Сходство</th><th>Похожая новость из эталона</th><th>Влияние</th></tr>' + ns.map(n =>
-    `<tr><td>${(n.similarity * 100).toFixed(0)}%</td><td>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}<div class="muted small">${esc(n.date || "")}</div></td><td class="${signClass(n.impact)}">${n.impact == null ? "" : signed(n.impact)}</td></tr>`).join("") + "</table>";
+// Примеры из эталона, которые видела модель (подбор BM25): заголовок, оценка команды, BM25-балл.
+function examplesTable(ns) {
+  if (!ns || !ns.length) return '<p class="muted small">Примеров из эталона не было.</p>';
+  return '<table><tr><th>BM25</th><th>Пример из эталона</th><th>Оценка команды</th></tr>' + ns.map(n =>
+    `<tr><td>${n.source === "core" ? '<span class="muted small" title="постоянный набор: подходящих по словам примеров не хватило">набор</span>' : Number(n.bm25).toFixed(1)}</td><td>${n.url ? `<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>` : esc(n.title)}<div class="muted small">${esc(n.date || "")}</div></td><td class="${signClass(n.impact)}">${n.impact == null ? "" : (n.relevant === 0 ? "0 · не касается" : signed(n.impact))}</td></tr>`).join("") + "</table>";
 }
+function plural(n, f) { const a = Math.abs(n) % 100, b = a % 10; return a > 10 && a < 20 ? f[2] : b > 1 && b < 5 ? f[1] : b === 1 ? f[0] : f[2]; }
 function reviewChip(ev) { return ev.needs_review ? '<span class="chip review" title="Низкая уверенность: стоит проверить вручную">проверить</span>' : ""; }
 
 // Верхняя строка: режим, последний сбор, сколько источников работает; баннер «нет связи».
@@ -48,6 +50,16 @@ async function loadStatus() {
     if (b) {
       b.hidden = !s.offline;
       if (s.offline) b.textContent = `Нет связи с источниками, показаны последние сохранённые данные от ${fmtTime(s.last_success)}.`;
+    }
+    // очередь оценки: модель недоступна / новости ждут оценки (неоценённые в индекс не входят)
+    const q = document.getElementById("queue-banner");
+    if (q) {
+      const parts = [];
+      if (s.model_available === false) parts.push(`Модель оценки недоступна, новые новости ждут в очереди.`);
+      if (s.queued > 0) parts.push(`${s.queued} ${plural(s.queued, ["новость ждёт", "новости ждут", "новостей ждут"])} оценки${s.queued_critical ? ` (критичных: ${s.queued_critical})` : ""} — до оценки в индекс не входят.`);
+      if (s.model_errors > 0) parts.push(`Ошибок модели: ${s.model_errors} (см. журнал).`);
+      q.hidden = !parts.length;
+      q.textContent = parts.join(" ");
     }
   } catch (e) { /* строка состояния необязательна */ }
 }

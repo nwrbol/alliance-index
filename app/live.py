@@ -182,8 +182,9 @@ def refresh_index() -> float:
 
 # ---------------------------------------------------------------- сбор новостей
 class Collector:
-    def __init__(self, scorer, fetcher=common.fetch):
-        self.scorer = scorer
+    """Сбор: скачивает, отсеивает, склеивает дубли и ставит новости в очередь на оценку. Саму оценку делает scoring_queue (фоном)."""
+
+    def __init__(self, fetcher=common.fetch):
         self.fetch = fetcher
 
     # --- один источник новостей
@@ -233,7 +234,6 @@ class Collector:
                    items_relevant=stats["relevant"],
                    error_message=f"не удалось извлечь текст у {stats['failed']} из {stats['processed']}" if stats["failed"] else "")
         if stats["new"]:
-            refresh_index()
             with WRITE_LOCK, db.session() as con:
                 db.set_meta(con, "last_collect", now_iso())
         return {"source": src["name"], "status": status, **stats}
@@ -284,7 +284,7 @@ class Collector:
                 stats["failed"] += 1
             log_item(con, run_id, src, st, url, title, pub, relevant=0 if st == "not_relevant" else None, note=p["note"], published_time=ptime)
             return
-        out = pipeline.ingest(con, self.scorer, {"title": title, "text": p["text"], "source": src["name"], "url": url, "published_at": pub})
+        out = pipeline.ingest(con, {"title": title, "text": p["text"], "source": src["name"], "url": url, "published_at": pub})
         if out is None:
             log_item(con, run_id, src, "already_seen", url, title, pub, note="адрес уже есть в базе", published_time=ptime)
             return
@@ -292,11 +292,19 @@ class Collector:
             stats["dup"] += 1
             log_item(con, run_id, src, "duplicate", url, title, pub, news_id=out["news_id"], dup_of=out["dup"], note=p["note"], published_time=ptime)
             return
-        sc = out["score"]
         stats["new"] += 1
+        sc = out["score"]
+        if sc is None:   # ждёт модель: оценит фоновая очередь (queued → scored)
+            note = p["note"]
+            em = con.execute("SELECT emergency FROM news WHERE id=?", (out["news_id"],)).fetchone()
+            if em and em["emergency"]:
+                note = (note + "; " if note else "") + "критично, ожидает оценки модели"
+            log_item(con, run_id, src, "queued", url, title, pub, news_id=out["news_id"], note=note, published_time=ptime)
+            return
         stats["relevant"] += 1 if sc["relevant"] else 0
         log_item(con, run_id, src, "scored" if sc["relevant"] else "not_relevant", url, title, pub, news_id=out["news_id"],
-                 relevant=sc["relevant"], impact=sc["impact"], note=p["note"], published_time=ptime)
+                 relevant=sc["relevant"], impact=sc["impact"], note=(p["note"] + "; " if p["note"] else "") + "отсеяно до модели",
+                 published_time=ptime)
 
     # --- показатель
     def run_indicator(self, src: dict) -> dict:

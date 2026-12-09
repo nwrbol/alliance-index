@@ -1,17 +1,16 @@
 // Лента событий с фильтрами и карточка события.
 function detailHtml(ev) {
   const deps = (ev.departments || []).map(d => `<span class="tag">${esc(d)}</span>`).join("") || '<span class="muted small">не определены</span>';
-  const mods = (ev.details && ev.details.modifiers) ? [ev.details.modifiers.status.phrase, ev.details.modifiers.scale.phrase, ev.details.modifiers.source.phrase] : [];
   const reasons = (ev.details && ev.details.review_reasons) || [];
+  const llmSt = { occurred: "уже произошло", planned: "запланировано", discussed: "только обсуждается", cancelled: "отменено или опровергнуто", unknown: "не ясно" }[ev.llm_status];
   return `
-    <div class="small muted">Тон: <b class="${signClass(ev.impact)}">${esc({ positive: "положительный", negative: "отрицательный", neutral: "нейтральный" }[ev.tone] || ev.tone)}</b> · главная категория: ${esc(APP.catLabels[ev.main_category] || "—")} · уверенность: ${esc(ev.confidence)} · источников: ${ev.src_count}</div>
+    <div class="small muted">Тон: <b class="${signClass(ev.impact)}">${esc({ positive: "положительный", negative: "отрицательный", neutral: "нейтральный" }[ev.tone] || ev.tone)}</b> · главная категория: ${esc(APP.catLabels[ev.main_category] || "—")} · уверенность: ${esc(ev.confidence)} · источников: ${ev.src_count}${llmSt ? ` · статус события: ${esc(llmSt)}` : ""}</div>
+    <div class="small muted">${esc(ev.model_label || "")}${ev.llm_build ? ` · llama.cpp ${esc(ev.llm_build)}` : ""}${ev.llm_latency_ms ? ` · ${(ev.llm_latency_ms / 1000).toFixed(0)} с на оценку` : ""}</div>
     ${catBars(ev)}
     <div class="tags">${deps}</div>
     <p>${esc(ev.explanation)}</p>
-    ${mods.length ? `<ul class="small muted">${mods.map(m => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
     ${reasons.length ? `<p class="small"><span class="chip review">проверить</span> ${esc(reasons.join("; "))}</p>` : ""}
-    ${ev.llm ? `<p class="small"><b>Второе мнение LLM (отдельно, оценку не меняет):</b> ${esc(JSON.stringify(ev.llm))}</p>` : ""}
-    <h3>Похожие новости из эталона</h3>${neighborsTable(ev.neighbors)}
+    <h3>Примеры из эталона, которые видела модель</h3>${examplesTable(ev.examples)}
     ${ev.url ? `<p><b>Первоисточник:</b> <a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.source)} ↗</a></p>` : ""}
     ${(ev.duplicates || []).length ? `<p class="small"><b>Об этом же написали (${ev.duplicates.length}):</b></p><ul class="small">${ev.duplicates.map(d => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.source)}</a> — ${esc(d.title)} <span class="muted">${esc((d.published_at || "").slice(0, 10))}</span></li>`).join("")}</ul>` : ""}`;
 }
@@ -32,7 +31,10 @@ async function loadFeed() {
   const r = await api("/api/events?" + q.toString());
   document.getElementById("count").textContent = `Показано ${r.items.length} из ${r.total}`;
   const list = document.getElementById("list");
-  list.innerHTML = r.items.length ? r.items.map(cardHtml).join("") : '<p class="muted">По фильтрам событий нет.</p>';
+  const pend = (r.pending || []).map(p => `<article class="event sev-high"><div class="head"><span class="chip critical">критично, ожидает оценки модели</span><span class="title">${esc(p.title)}</span></div>
+    <div class="muted small">${esc(p.published_at.slice(0, 10))} · ${esc(p.source)}${p.is_demo ? ' · <span class="chip demo">демо</span>' : ""} · найдены маркеры: ${esc(((p.emergency && p.emergency.groups) || []).join(", ") || "—")} · ${sourceLink(p)}</div></article>`).join("");
+  const pendBox = pend ? `<section class="card pending-box"><h2>Критично, ожидает оценки модели</h2><p class="small muted">В новости найдены маркеры критического события. Число влияния до оценки не ставится; в индекс такие новости пока не входят.</p>${pend}</section>` : "";
+  list.innerHTML = pendBox + (r.items.length ? r.items.map(cardHtml).join("") : '<p class="muted">По фильтрам событий нет.</p>');
   list.querySelectorAll(".event .head").forEach(h => h.addEventListener("click", async () => {
     const card = h.closest(".event");
     card.classList.toggle("open");

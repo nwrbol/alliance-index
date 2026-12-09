@@ -50,7 +50,8 @@ def test_detail_scored_has_assessment_and_how_computed(env, client):
     d = client.get(f"/api/journal/items/{iid}").json()
     sc = d["score"]
     assert sc["relevant"] and sc["impact"] == -3 and set(sc["cats"]) == {"econ", "polit", "social", "tech", "nature"}
-    assert sc["method"] and sc["explanation"] == "e" and "neighbors" in sc and "modifiers" in sc and "departments" in sc
+    assert sc["method"] and sc["explanation"] == "e" and "examples" in sc and "departments" in sc and sc["model_label"] == "Оценка: Qwen3.5-4B"
+    assert sc["examples"][0]["bm25"] == 3.2 and sc["llm_build"] == "b0" and sc["prompt_version"] == "v1"
     assert d["event_url"] == f"/event/{d['news_id']}" and d["url"] == "https://t.kg/n1" and d["text"]
     assert client.get("/api/journal/items/999999").status_code == 404
 

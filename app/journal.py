@@ -17,9 +17,11 @@ def sources_state(con) -> list[dict]:
         run_now = con.execute("SELECT 1 FROM fetch_runs WHERE source_name=? AND status='running' LIMIT 1", (src["name"],)).fetchone()
         ok = con.execute("SELECT MAX(finished_at) AS t FROM fetch_runs WHERE source_name=? AND status IN ('ok','partial')", (src["name"],)).fetchone()
         if src["enabled"]:
-            st = con.execute("SELECT COUNT(*) AS runs, SUM(status IN ('error','robots_denied','no_access')) AS errors, SUM(items_found) AS found, "
-                             "SUM(items_new) AS new, SUM(items_relevant) AS relevant FROM fetch_runs "
-                             "WHERE source_name=? AND started_at>=?", (src["name"], since)).fetchone()
+            st = dict(con.execute("SELECT COUNT(*) AS runs, SUM(status IN ('error','robots_denied','no_access')) AS errors, SUM(items_found) AS found, "
+                                  "SUM(items_new) AS new FROM fetch_runs WHERE source_name=? AND started_at>=?", (src["name"], since)).fetchone())
+            # «касаются компании» считаем по журналу материалов: оценка приходит позже сбора (очередь модели)
+            st["relevant"] = con.execute("SELECT COUNT(*) FROM fetch_items WHERE source_name=? AND collected_at>=? AND relevant=1 AND status='scored'",
+                                         (src["name"], since)).fetchone()[0]
         else:   # у выключенного источника запусков нет; запись о причине — не запуск и не ошибка
             st = {"runs": 0, "errors": 0, "found": 0, "new": 0, "relevant": 0}
         status = "disabled" if not src["enabled"] else ("running" if run_now else (last["status"] if last else "pending"))
@@ -40,24 +42,48 @@ def sources_state(con) -> list[dict]:
 
 CAT_LABELS = {"econ": "Экономический", "polit": "Политический", "social": "Социальный", "tech": "Технологический", "nature": "Природный"}
 TONE_LABELS = {"positive": "положительный", "neutral": "нейтральный", "negative": "отрицательный"}
-STATUS_LABELS = {"scored": "оценено", "not_relevant": "не касается", "duplicate": "дубль", "already_seen": "уже было",
-                 "older_than_reference": "старше эталона", "extract_failed": "ошибка извлечения"}
+STATUS_LABELS = {"queued": "ждёт оценки", "scored": "оценено", "not_relevant": "не касается", "duplicate": "дубль", "already_seen": "уже было",
+                 "older_than_reference": "старше эталона", "extract_failed": "ошибка извлечения", "model_error": "ошибка модели"}
 STATUS_REASONS = {
-    "duplicate": "Это то же событие, о котором уже написало другое СМИ (заголовок похож на ≥ 90 % или вектор почти совпадает). "
+    "duplicate": "Это то же событие, о котором уже написало другое СМИ (заголовок похож на ≥ 90 % или тексты почти совпадают). "
                  "Оценка берётся у исходной новости; счётчик источников события увеличен.",
+    "queued": "Новость ждёт в очереди: модель оценивает по одной новости за раз. Пока оценки нет, в индекс новость не входит.",
+    "model_error": "Модель несколько раз вернула ответ, не прошедший проверку; новость не оценена и в индекс не входит.",
     "already_seen": "Этот адрес уже есть в эталоне или в базе, повторно не оцениваем.",
     "older_than_reference": "Новость не новее последней даты эталона: оценивать её по эталону некорректно, поэтому она пропущена.",
     "extract_failed": "Из страницы не удалось получить текст статьи, оценка не проводилась.",
     "not_relevant": "Оценка не проводилась: новость отсеяна до оценки.",
 }
-MOD_LABELS = {"status": "Статус события", "scale": "Масштаб", "source": "Источник"}
+LLM_STATUS_LABELS = {"occurred": "уже произошло", "planned": "запланировано", "discussed": "только обсуждается", "cancelled": "отменено или опровергнуто",
+                     "unknown": "не ясно"}
+METHOD_LABELS = {"llm": "модель + правила", "prefilter": "отсев шума до модели", "knn+rules": "прежняя оценка по соседям"}
+
+
+def model_label(score_row) -> str:
+    """Подпись метода на сайте: «Оценка: Qwen3.5-4B»."""
+    m = score_row.get("llm_model") or ""
+    if m:
+        return f"Оценка: {m}"
+    return "Оценка: " + METHOD_LABELS.get(score_row.get("method"), score_row.get("method") or "—")
+
+
+def prompt_examples(con, news_id: int, refs: dict, limit: int = 8) -> list[dict]:
+    """Примеры из эталона, которые видела модель: заголовок, их оценка, BM25-балл."""
+    out = []
+    for n in con.execute("SELECT ref_id,bm25_score,rank,source FROM prompt_examples WHERE news_id=? ORDER BY rank LIMIT ?", (news_id, limit)):
+        ref = refs.get(n["ref_id"], {})
+        out.append({"ref_id": n["ref_id"], "bm25": n["bm25_score"], "rank": n["rank"], "source": n["source"], "title": ref.get("title", ""),
+                    "impact": ref.get("impact"), "relevant": ref.get("relevant"), "url": ref.get("url", ""), "date": ref.get("date", "")})
+    return out
 
 # pubkey: что считать датой публикации (время, если есть; иначе дата; иначе момент сбора)
 _PUB = "COALESCE(NULLIF(fi.published_time,''), NULLIF(fi.published_at,''), fi.collected_at)"
 _BASE = ("SELECT fi.id, fi.collected_at, fi.published_at, fi.published_time, fi.source_name, fi.source_group, fi.url, fi.title, fi.status, "
          "fi.news_id, fi.dup_of, fi.note, s.news_id AS scored_id, s.relevant, s.impact, s.tone, s.main_category, s.cat_econ, s.cat_polit, "
-         "s.cat_social, s.cat_tech, s.cat_nature, s.needs_review, s.departments, s.explanation, s.confidence, " + _PUB + " AS pubkey "
-         "FROM fetch_items fi LEFT JOIN scores s ON s.news_id=COALESCE(fi.dup_of, fi.news_id)")
+         "s.cat_social, s.cat_tech, s.cat_nature, s.needs_review, s.departments, s.explanation, s.confidence, "
+         "nn.emergency AS emergency, nn.queue_error AS queue_error, nn.attempts AS attempts, " + _PUB + " AS pubkey "
+         "FROM fetch_items fi LEFT JOIN scores s ON s.news_id=COALESCE(fi.dup_of, fi.news_id) "
+         "LEFT JOIN news nn ON nn.id=COALESCE(fi.dup_of, fi.news_id)")
 
 
 def _where(source="", group="", status="", dfrom="", dto="", relevant=0, category="", tone="", review=0, q=""):
@@ -118,6 +144,7 @@ def _row(r) -> dict:
         "status": r["status"], "status_label": STATUS_LABELS.get(r["status"], r["status"]),
         "relevant": bool(r["relevant"]) if scored else False, "needs_review": bool(r["needs_review"]) if scored else False,
         "news_id": r["news_id"], "dup_of": r["dup_of"], "note": r["note"] or "",
+        "critical_pending": bool(r["status"] == "queued" and r["emergency"]),
     }
 
 
@@ -154,28 +181,22 @@ def items_csv(con, sort="date", order="desc", **flt) -> str:
     return "\ufeff" + buf.getvalue()   # BOM: Excel открывает кириллицу правильно
 
 
-def _score_block(con, nid: int, refs: dict, n_neighbors: int) -> dict | None:
+def _score_block(con, nid: int, refs: dict, n_examples: int) -> dict | None:
     r = con.execute("SELECT * FROM scores WHERE news_id=?", (nid,)).fetchone()
     if not r:
         return None
     det = json.loads(r["details"]) if r["details"] else {}
-    mods = []
-    for k, label in MOD_LABELS.items():
-        m = (det.get("modifiers") or {}).get(k)
-        if m:
-            mods.append({"key": k, "label": label, "factor": m.get("factor"), "phrase": m.get("phrase", "")})
-    nb = []
-    for n in con.execute("SELECT ref_id,similarity,rank FROM neighbors WHERE news_id=? ORDER BY rank LIMIT ?", (nid, n_neighbors)):
-        ref = refs.get(n["ref_id"], {})
-        nb.append({"ref_id": n["ref_id"], "similarity": n["similarity"], "title": ref.get("title", ""), "impact": ref.get("impact"),
-                   "url": ref.get("url", ""), "date": ref.get("date", "")})
     rule = (det.get("rules") or {}).get("applied")
+    ma = det.get("model_answer") or {}
     return {"relevant": bool(r["relevant"]), "tone": r["tone"], "tone_label": TONE_LABELS.get(r["tone"], r["tone"]), "impact": r["impact"],
             "cats": {c: r["cat_" + c] for c in CAT_LABELS}, "main_category": r["main_category"] or "",
             "main_category_label": CAT_LABELS.get(r["main_category"], ""), "departments": [x for x in (r["departments"] or "").split(";") if x],
-            "explanation": r["explanation"], "method": {"knn+rules": "kNN + правила"}.get(r["method"], r["method"]),
+            "explanation": r["explanation"], "method": METHOD_LABELS.get(r["method"], r["method"]), "model_label": model_label(dict(r)),
             "confidence": r["confidence"], "needs_review": bool(r["needs_review"]), "review_reasons": det.get("review_reasons") or [],
-            "modifiers": mods, "rule_applied": rule or "", "neighbors": nb}
+            "llm_status": LLM_STATUS_LABELS.get(r["llm_status"], r["llm_status"] or ""), "llm_build": r["llm_build"] or "",
+            "llm_latency_s": round(r["llm_latency_ms"] / 1000, 1) if r["llm_latency_ms"] else None, "prompt_version": r["prompt_version"] or "",
+            "rule_applied": rule or "", "model_answer": ma, "prefilter": det.get("prefilter", ""),
+            "examples": prompt_examples(con, nid, refs, n_examples)}
 
 
 def item_detail(con, item_id: int, refs: dict | None = None) -> dict | None:
@@ -186,7 +207,7 @@ def item_detail(con, item_id: int, refs: dict | None = None) -> dict | None:
         return None
     d = _row(r)
     score_nid = r["dup_of"] or r["news_id"]
-    score = _score_block(con, score_nid, refs, 5 if r["relevant"] else 3) if score_nid else None
+    score = _score_block(con, score_nid, refs, 5) if score_nid else None
     news = con.execute("SELECT id,title,text,source,url,published_at,src_count FROM news WHERE id=?", (r["news_id"],)).fetchone() if r["news_id"] else None
     original = None
     if r["dup_of"]:
@@ -199,6 +220,10 @@ def item_detail(con, item_id: int, refs: dict | None = None) -> dict | None:
         dups = [dict(x) for x in con.execute("SELECT source,url,title,published_at FROM news WHERE dup_of=? AND id!=? ORDER BY published_at",
                                              (base, r["news_id"] or 0))]
     reason = STATUS_REASONS.get(r["status"], "")
+    if r["status"] == "queued" and r["emergency"]:
+        reason += " В заголовке или начале текста найдены маркеры критического события — «критично, ожидает оценки модели». Число влияния до оценки не выдумываем."
+    if r["status"] in ("queued", "model_error") and r["queue_error"]:
+        reason += f" Последняя ошибка модели (попыток: {r['attempts']}): {r['queue_error']}"
     if r["status"] == "not_relevant":
         reason = "Система оценила: новость не касается компании. Оценка 0 по всем пунктам." if score else (r["note"] or reason)
     elif r["status"] == "extract_failed" and r["note"]:

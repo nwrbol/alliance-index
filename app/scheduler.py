@@ -14,12 +14,12 @@ def job_id(src: dict) -> str:
     return JOB_PREFIX + src["name"]
 
 
-def build(scorer) -> BackgroundScheduler:
+def build(scorer=None) -> BackgroundScheduler:
     """Собирает планировщик (ещё не запущен): по задаче на каждый включённый источник, интервал — из config.yaml."""
     cfg = config.load()
     sch = BackgroundScheduler(daemon=True)
     if cfg["mode"] == "live":
-        collector = live.Collector(scorer)
+        collector = live.Collector()   # оценку делает фоновая очередь (scoring_queue), сбор модель не ждёт
         stagger = cfg["scheduler"]["stagger_seconds"]
         t = datetime.now() + timedelta(seconds=3)
         for i, src in enumerate(live.sources(only_enabled=True)):
@@ -29,7 +29,7 @@ def build(scorer) -> BackgroundScheduler:
     return sch
 
 
-def start(scorer) -> BackgroundScheduler:
+def start(scorer=None) -> BackgroundScheduler:
     global _scheduler
     if config.load()["mode"] == "live":
         live.mark_interrupted()

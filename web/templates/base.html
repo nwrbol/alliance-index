@@ -24,9 +24,10 @@
   </div></header>
   {% if mode == 'demo' %}<div class="banner">ДЕМО-РЕЖИМ: показаны реальные новости 2020–2021 гг. из собранного набора, показатели — синтетические. «Сегодня» = {{ as_of }}.</div>{% endif %}
   <div class="banner warn-banner" id="offline-banner" hidden></div>
+  <div class="banner" id="queue-banner" hidden></div>
   <div class="statusbar" id="statusbar"></div>
   <main>{% block content %}{% endblock %}</main>
-  <footer class="footer"><div class="inner"><img src="/static/img/logo-mono-white.svg" alt="Альянс Алтын" width="105" height="40"><p>Прототип. Оценки строятся на эталоне новостей (LaBSE и правила) и не заменяют решение руководителя.</p></div></footer>
+  <footer class="footer"><div class="inner"><img src="/static/img/logo-mono-white.svg" alt="Альянс Алтын" width="105" height="40"><p>Прототип. Оценки ставит локальная модель Qwen3.5 по примерам из эталона новостей и правилам проверки; они не заменяют решение руководителя.</p></div></footer>
   <script src="/static/js/api.js"></script>
   {% block scripts %}{% endblock %}
 </body>

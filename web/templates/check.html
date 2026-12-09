@@ -2,7 +2,7 @@
 {% block title %}Проверить новость{% endblock %}
 {% block content %}
 <div class="page-head"><div class="eyebrow">Проверка</div><h1>Проверить новость</h1>
-<p class="muted">Введите новость: система найдёт похожие события в эталоне и покажет оценку с объяснением. В базу ничего не сохраняется.</p></div>
+<p class="muted">Введите новость: система подберёт похожие примеры из эталона, модель Qwen3.5 поставит оценку и объяснит её. На обычном компьютере это занимает десятки секунд. В базу ничего не сохраняется.</p></div>
 <div class="grid even">
   <section class="card">
     <h2>Одна новость</h2>
@@ -17,7 +17,7 @@
     </form>
     <hr>
     <h3>Или загрузить CSV</h3>
-    <p class="small muted">Колонки: title, text, source, date (до 200 строк).</p>
+    <p class="small muted">Колонки: title, text, source, date (до {{ batch_limit }} строк за раз: каждую новость модель читает отдельно).</p>
     <input type="file" id="csv-file" accept=".csv">
     <div class="actions" style="margin-top: var(--space-4)"><button class="btn ghost" id="btn-batch" type="button">Оценить файл</button>
     <button class="btn ghost" id="btn-download" type="button" hidden>Скачать результат CSV</button></div>

@@ -1,7 +1,7 @@
 // Журнал сбора: источники (состояние сейчас), материалы (что спарсили), показатели (история запросов).
 const ST = {
   ok: "ок", partial: "частично", error: "ошибка", robots_denied: "запрещено robots.txt", no_access: "нет доступа", disabled: "выключен",
-  pending: "ещё не запускался", running: "выполняется", scored: "оценено", duplicate: "дубль", already_seen: "уже было",
+  pending: "ещё не запускался", running: "выполняется", queued: "ждёт оценки", model_error: "ошибка модели", scored: "оценено", duplicate: "дубль", already_seen: "уже было",
   older_than_reference: "старше эталона", not_relevant: "не касается", extract_failed: "ошибка извлечения", manual: "ручной ввод", stale: "устарело",
 };
 const st = s => `<span class="st ${esc(s)}">${esc(ST[s] || s)}</span>`;
@@ -57,7 +57,7 @@ function itemRow(i) {
     <td>${esc(fmtPub(i.published_at))}${i.date_is_collected ? '<div class="note">дата сбора</div>' : ""}</td>
     <td>${esc(i.group)}</td>
     <td>${link(i.url, i.source_name)} <span class="muted">↗</span></td>
-    <td>${esc(i.title || "(без заголовка)")}${i.needs_review ? ' <span class="chip review">проверить</span>' : ""}</td>
+    <td>${esc(i.title || "(без заголовка)")}${i.needs_review ? ' <span class="chip review">проверить</span>' : ""}${i.critical_pending ? ' <span class="chip critical">критично, ожидает оценки модели</span>' : ""}</td>
     <td>${catCell(i)}</td><td>${impactBadge(i)}</td><td>${toneCell(i)}</td><td>${st(i.status)}</td></tr>`;
 }
 
@@ -120,7 +120,6 @@ function jcats(sc) {
 function scoreBlocks(it, sc, fromOriginal) {
   const deps = sc.departments.length ? sc.departments.map(d => `<span class="tag">${esc(d)}</span>`).join("") : '<span class="muted small">не определены</span>';
   const noRel = !sc.relevant;
-  const mods = sc.modifiers.map(m => `<li>${esc(m.label)}: ${esc(m.phrase)}${m.factor != null ? ` <b>×${Number(m.factor).toFixed(2)}</b>` : ""}</li>`).join("");
   return `<div class="jblock"><h3>Оценка${fromOriginal ? " (исходной новости)" : ""}</h3>
       <p>Касается компании: <b>${sc.relevant ? "да" : "нет"}</b> · тон: <b class="${sc.tone === "positive" ? "pos" : sc.tone === "negative" ? "neg" : "zero"}">${esc(sc.tone_label)}</b></p>
       <div class="jbig ${signClass(sc.impact)}">${signed(sc.impact)}</div><div class="muted small">влияние на компанию, −5…+5</div>
@@ -129,10 +128,11 @@ function scoreBlocks(it, sc, fromOriginal) {
       <div class="tags">${deps}</div>
       <p>${esc(sc.explanation)}</p></div>
     <div class="jblock"><h3>Как получена оценка</h3>
-      <p class="small">Метод: <b>${esc(sc.method)}</b> · уверенность: <b>${esc(sc.confidence)}</b>${sc.needs_review ? ' <span class="chip review">требует проверки</span>' : ""}</p>
-      ${sc.review_reasons.length ? `<p class="small muted">Причина: ${esc(sc.review_reasons.join("; "))}</p>` : ""}
-      ${!noRel && mods ? `<p class="small"><b>Поправки правил</b>${sc.rule_applied ? ` (сработало правило: ${esc({ critical: "критическое событие", reversal: "разворот" }[sc.rule_applied] || sc.rule_applied)})` : ""}</p><ul class="small">${mods}</ul>` : ""}
-      <h3>${noRel ? "Ближайшие новости эталона (почему «не касается»)" : "Похожие новости из эталона"}</h3>${neighborsTable(sc.neighbors)}</div>`;
+      <p class="small"><b>${esc(sc.model_label)}</b> · метод: ${esc(sc.method)} · уверенность: <b>${esc(sc.confidence)}</b>${sc.needs_review ? ' <span class="chip review">требует проверки</span>' : ""}</p>
+      ${sc.prefilter ? `<p class="small muted">Модель не запускалась: ${esc(sc.prefilter)}.</p>` : `<p class="small muted">${sc.llm_status ? `Статус события по версии модели: ${esc(sc.llm_status)}. ` : ""}${sc.llm_latency_s ? `Время ответа: ${sc.llm_latency_s} с. ` : ""}${sc.llm_build ? `llama.cpp ${esc(sc.llm_build)}, подсказка ${esc(sc.prompt_version)}.` : ""}</p>`}
+      ${sc.review_reasons.length ? `<p class="small muted">Причина проверки: ${esc(sc.review_reasons.join("; "))}</p>` : ""}
+      ${sc.rule_applied ? `<p class="small"><b>Правило поправило ответ модели:</b> ${esc({ critical: "критическое событие", reversal: "разворот", gate: "ограничение по месту" }[sc.rule_applied] || sc.rule_applied)}. Ответ модели до правил: влияние ${signed((sc.model_answer || {}).impact || 0)}.</p>` : ""}
+      ${sc.prefilter ? "" : `<h3>Примеры из эталона, которые видела модель</h3>${examplesTable(sc.examples)}`}</div>`;
 }
 
 function collectBlock(it) {

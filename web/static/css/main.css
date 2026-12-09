@@ -265,3 +265,10 @@ details summary { cursor: pointer; font-size: var(--font-size-caption); font-wei
   .tabs button { flex: none; padding: 12px 14px; }
   .jpanel { width: calc(100vw - 4 * var(--gutter)); grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
 }
+
+/* Очередь оценки моделью */
+.st.queued { background: var(--color-warning-soft); color: var(--color-text); border-color: transparent; }
+.st.queued::before { background: var(--color-accent); }
+.st.model_error { background: var(--color-risk); color: var(--color-primary-contrast); border-color: transparent; }
+.chip.critical { background: var(--zone-bad); }
+.pending-box { border-left: 4px solid var(--zone-bad); margin-bottom: var(--space-4); }

@@ -11,24 +11,30 @@ CREATE TABLE IF NOT EXISTS news(
   published_at TEXT, collected_at TEXT, dup_of INTEGER,
   src_count INTEGER DEFAULT 1,      -- сколько источников сообщили то же событие
   is_demo INTEGER DEFAULT 0,
-  vec BLOB                          -- вектор LaBSE (float32) для поиска дублей-переводов
+  score_status TEXT DEFAULT 'queued', -- queued (ждёт модель) | scored | model_error (модель дала невалидный ответ несколько раз)
+  attempts INTEGER DEFAULT 0,         -- сколько раз модель вернула невалидный ответ
+  queue_error TEXT DEFAULT '',        -- текст последней ошибки модели
+  queued_at TEXT,
+  emergency TEXT DEFAULT ''           -- JSON: маркеры критического события, найденные без модели («критично, ожидает оценки»)
 );
 CREATE TABLE IF NOT EXISTS scores(
   news_id INTEGER PRIMARY KEY, relevant INTEGER, impact INTEGER, tone TEXT,
   cat_econ INTEGER, cat_polit INTEGER, cat_social INTEGER, cat_tech INTEGER, cat_nature INTEGER,
   main_category TEXT, departments TEXT, explanation TEXT,
   confidence TEXT, needs_review INTEGER, method TEXT, scored_at TEXT,
-  details TEXT                       -- JSON: модификаторы, голоса, числа
+  details TEXT,                      -- JSON: статус, согласие примеров, сработавшие правила, ответ модели до правил
+  llm_model TEXT, llm_build TEXT, llm_latency_ms INTEGER, llm_raw TEXT, prompt_version TEXT, llm_status TEXT
 );
-CREATE TABLE IF NOT EXISTS neighbors(news_id INTEGER, ref_id TEXT, similarity REAL, rank INTEGER);
+-- примеры из эталона, которые видела модель (подбор BM25)
+CREATE TABLE IF NOT EXISTS prompt_examples(news_id INTEGER, ref_id TEXT, bm25_score REAL, rank INTEGER, source TEXT);
 CREATE TABLE IF NOT EXISTS indicators(name TEXT, ts TEXT, value REAL, score REAL, is_demo INTEGER DEFAULT 0,
   PRIMARY KEY(name, ts));
 CREATE TABLE IF NOT EXISTS index_history(ts TEXT PRIMARY KEY, value REAL, news_part REAL, ind_part REAL);
 CREATE TABLE IF NOT EXISTS contributions(ts TEXT, kind TEXT, ref_id TEXT, label TEXT, value REAL);
-CREATE TABLE IF NOT EXISTS llm_checks(news_id INTEGER PRIMARY KEY, result TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE INDEX IF NOT EXISTS ix_contrib_ts ON contributions(ts);
 CREATE INDEX IF NOT EXISTS ix_news_pub ON news(published_at);
+CREATE INDEX IF NOT EXISTS ix_pe_news ON prompt_examples(news_id);
 
 -- Журнал сбора
 CREATE TABLE IF NOT EXISTS fetch_runs(
@@ -43,7 +49,7 @@ CREATE TABLE IF NOT EXISTS fetch_items(
   run_id INTEGER, collected_at TEXT, published_at TEXT, source_name TEXT, source_group TEXT,
   url TEXT,               -- прямая ссылка на статью (без utm-меток и якорей)
   title TEXT,
-  status TEXT,            -- scored | duplicate | already_seen | older_than_reference | not_relevant | extract_failed
+  status TEXT,            -- queued | scored | duplicate | already_seen | older_than_reference | not_relevant | extract_failed | model_error
   news_id INTEGER, dup_of INTEGER, relevant INTEGER, impact INTEGER, note TEXT
 );
 CREATE TABLE IF NOT EXISTS indicator_runs(
@@ -83,7 +89,25 @@ def _columns(con, table: str) -> set:
 
 
 def migrate(con) -> None:
-    """Дополняет существующую базу: новые поля журнала и очистка адресов статей от меток отслеживания."""
+    """Дополняет существующую базу: новые поля журнала, поля оценки моделью, очередь; очистка адресов статей от меток отслеживания."""
+    news_cols, score_cols = _columns(con, "news"), _columns(con, "scores")
+    for col, ddl in (("score_status", "TEXT DEFAULT 'queued'"), ("attempts", "INTEGER DEFAULT 0"), ("queue_error", "TEXT DEFAULT ''"),
+                     ("queued_at", "TEXT"), ("emergency", "TEXT DEFAULT ''")):
+        if col not in news_cols:
+            con.execute(f"ALTER TABLE news ADD COLUMN {col} {ddl}")
+            if col == "score_status":   # всё, что уже оценено прежней системой, остаётся оценённым
+                con.execute("UPDATE news SET score_status='scored' WHERE id IN (SELECT news_id FROM scores)")
+    for col, ddl in (("llm_model", "TEXT"), ("llm_build", "TEXT"), ("llm_latency_ms", "INTEGER"), ("llm_raw", "TEXT"),
+                     ("prompt_version", "TEXT"), ("llm_status", "TEXT")):
+        if col not in score_cols:
+            con.execute(f"ALTER TABLE scores ADD COLUMN {col} {ddl}")
+    if "vec" in news_cols:   # векторы прежней модели больше не нужны
+        try:
+            con.execute("ALTER TABLE news DROP COLUMN vec")
+        except sqlite3.OperationalError:
+            pass
+    con.execute("DROP TABLE IF EXISTS neighbors")
+    con.execute("DROP TABLE IF EXISTS llm_checks")
     if "published_time" not in _columns(con, "fetch_items"):
         con.execute("ALTER TABLE fetch_items ADD COLUMN published_time TEXT")   # время публикации ГГГГ-ММ-ДДTЧЧ:ММ, если источник его дал
     con.execute("CREATE INDEX IF NOT EXISTS ix_fi_news ON fetch_items(news_id)")

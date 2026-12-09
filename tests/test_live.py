@@ -3,11 +3,11 @@ import csv
 import io
 from datetime import timedelta
 
-import numpy as np
 import pytest
 
-from app import config, db, journal, live, pipeline, scheduler
+from app import config, db, index, journal, live, scheduler, scoring_queue
 from app.collectors.common import Fetched
+from app.llm_client import ModelBadOutput, ModelUnavailable
 
 REF_LAST = "2021-12-31"
 
@@ -16,10 +16,20 @@ class FakeScorer:
     def __init__(self, relevant=1, impact=-3):
         self.relevant, self.impact = relevant, impact
 
-    def score(self, title, text, source="", url="", date=None, extra_sources=0, exclude_urls=(), qvec=None, overrides=None):
+    """Вместо Qwen: готовая оценка (или ошибка модели) без сервера."""
+    error = None
+
+    def score(self, title, text, source="", url="", date=None, exclude_urls=(), **kw):
+        if self.error:
+            raise self.error
         cats = {c: 0 for c in ("econ", "polit", "social", "tech", "nature")}
         return {"relevant": self.relevant, "impact": self.impact if self.relevant else 0, "tone": "negative", "cats": cats, "main_category": "social",
-                "departments": "", "method": "test", "explanation": "e", "confidence": "low", "needs_review": 0, "details": {}, "neighbors": []}
+                "departments": "", "method": "llm", "explanation": "e", "confidence": "low", "needs_review": 0, "details": {},
+                "examples": [{"ref_id": "r1", "bm25": 3.2, "rank": 1, "source": "bm25"}],
+                "llm": {"model": "Qwen3.5-4B", "build": "b0", "latency_ms": 5, "raw": "{}", "prompt_version": "v1", "status": "occurred"}}
+
+    def is_cached(self, *a, **kw):
+        return False
 
 
 def rss(items):
@@ -28,7 +38,10 @@ def rss(items):
 
 
 def article(title, date=None, text=None):
-    text = text or ("Это достаточно длинный абзац новости про Талас и месторождение, чтобы извлечение текста сработало. " * 4)
+    if text is None:   # текст свой у каждого заголовка (одинаковый шаблонный текст склеивался бы как дубль), у одного заголовка — один и тот же
+        import hashlib
+        h = hashlib.md5(title.encode()).hexdigest()
+        text = f"{title}. " + " ".join(f"сл{h[i % 20:i % 20 + 6]}{i}" for i in range(40)) + ". Абзац про Талас и месторождение, чтобы извлечение текста сработало."
     meta = f'<meta property="article:published_time" content="{date}">' if date else ""
     return f"<html><head><title>{title}</title>{meta}</head><body><article><h1>{title}</h1><p>{text}</p><p>{text}</p></article></body></html>"
 
@@ -43,15 +56,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(live, "_ref_cache", {"urls": {"https://24.kg/ref-article"}})
     monkeypatch.setattr(live, "refresh_index", lambda: 0.0)
 
-    def fake_embed(texts, batch_size=16):
-        texts = [texts] if isinstance(texts, str) else texts
-        out = []
-        for t in texts:
-            rng = np.random.default_rng(abs(hash(t)) % (2**32))
-            v = rng.normal(size=768).astype("float32")
-            out.append(v / np.linalg.norm(v))
-        return np.array(out)
-    monkeypatch.setattr(pipeline.embedder, "embed", fake_embed)
+    monkeypatch.setattr(scoring_queue, "refresh", lambda: None)
     db.init()
     return tmp_path
 
@@ -62,10 +67,24 @@ def src(**kw):
     return s
 
 
-def collector(pages, scorer=None):
+class QCollector(live.Collector):
+    """Сбор + синхронная обработка очереди (в бою очередь оценки работает фоновым потоком, сбор модель не ждёт)."""
+
+    def __init__(self, fetcher, scorer, run_queue=True):
+        super().__init__(fetcher=fetcher)
+        self.scorer, self.run_queue = scorer, run_queue
+
+    def run_news(self, src):
+        r = super().run_news(src)
+        if self.run_queue:
+            scoring_queue.process_all(self.scorer)
+        return r
+
+
+def collector(pages, scorer=None, run_queue=True):
     def fetch(url, check_robots=True):
         return pages.get(url) or Fetched("error", 404, error="HTTP 404", url=url)
-    return live.Collector(scorer or FakeScorer(), fetcher=fetch)
+    return QCollector(fetch, scorer or FakeScorer(), run_queue)
 
 
 def ok(text):
@@ -107,11 +126,12 @@ def test_new_article_scored_and_logged(env):
     pages = {"https://t.kg/rss": ok(rss([("Новая новость про Талас", "https://t.kg/n1", "d", "Wed, 01 Dec 2026 10:00:00 +0000")])),
              "https://t.kg/n1": ok(article("Новая новость про Талас", "2026-12-01"))}
     r = collector(pages).run_news(src())
-    assert r["status"] == "ok" and r["new"] == 1 and r["relevant"] == 1
+    assert r["status"] == "ok" and r["new"] == 1
     it = rows("fetch_items")[0]
-    assert it["status"] == "scored" and it["impact"] == -3 and it["url"] == "https://t.kg/n1" and it["news_id"]
+    assert it["status"] == "scored" and it["impact"] == -3 and it["url"] == "https://t.kg/n1" and it["news_id"] and it["relevant"] == 1
     run = rows("fetch_runs")[0]
-    assert run["status"] == "ok" and run["items_found"] == 1 and run["items_new"] == 1 and run["items_relevant"] == 1 and run["source_group"] == "Новости КР"
+    assert run["status"] == "ok" and run["items_found"] == 1 and run["items_new"] == 1 and run["source_group"] == "Новости КР"
+    assert rows("prompt_examples")[0]["ref_id"] == "r1" and rows("scores")[0]["llm_model"] == "Qwen3.5-4B" and rows("news")[0]["score_status"] == "scored"
     # повторный запуск: ту же ленту не плодим в журнале
     collector(pages).run_news(src())
     assert len(rows("fetch_items")) == 1
@@ -211,3 +231,112 @@ def test_scheduler_intervals_come_from_config(env):
         assert j.trigger.interval == timedelta(minutes=want[name])
         assert j.max_instances == 1 and j.coalesce is True
     assert all(not s.get("enabled", True) for s in cfg["sources"] if s["name"] not in want)
+
+
+# ---------------------------------------------------------------- очередь оценки
+def one_article(url="https://t.kg/q1", title="Новая новость про Талас"):
+    return {"https://t.kg/rss": ok(rss([(title, url, "d", "Wed, 01 Dec 2026 10:00:00 +0000")])), url: ok(article(title, "2026-12-01"))}
+
+
+def test_collect_queues_without_waiting_for_model(env):
+    collector(one_article(), run_queue=False).run_news(src())
+    it, news = rows("fetch_items")[0], rows("news")[0]
+    assert it["status"] == "queued" and news["score_status"] == "queued" and not rows("scores")
+    # индекс считается без неоценённых новостей и не ломается
+    with db.session() as con:
+        assert index.compute(con, "2026-12-02")["raw_sum"] == 0.0
+        assert scoring_queue.stats(con)["queued"] == 1
+    scoring_queue.process_all(FakeScorer())
+    assert rows("fetch_items")[0]["status"] == "scored" and rows("news")[0]["score_status"] == "scored"
+    with db.session() as con:
+        assert index.compute(con, "2026-12-02")["raw_sum"] != 0.0
+
+
+def test_model_unavailable_keeps_news_queued_and_site_works(env):
+    sc = FakeScorer()
+    sc.error = ModelUnavailable("connection refused")
+    collector(one_article(), sc).run_news(src())
+    assert rows("news")[0]["score_status"] == "queued" and rows("news")[0]["attempts"] == 0 and rows("fetch_items")[0]["status"] == "queued"
+    assert scoring_queue.model_state()["available"] is False
+    from fastapi.testclient import TestClient
+    from app import api
+    c = TestClient(api.app)
+    assert c.get("/api/journal/items").status_code == 200 and c.get("/api/status").json()["queued"] == 1
+    sc.error = None                                              # модель снова отвечает — очередь разбирается сама
+    assert scoring_queue.process_all(sc) == 1 and rows("news")[0]["score_status"] == "scored"
+
+
+def test_invalid_model_output_is_retried_then_error_with_text(env):
+    sc = FakeScorer()
+    sc.error = ModelBadOutput("невалидный JSON после 3 попыток")
+    collector(one_article(), sc, run_queue=False).run_news(src())
+    for _ in range(config.load()["llm_core"]["queue"]["max_attempts"]):
+        assert scoring_queue.process_one(sc) == "error"
+    n = rows("news")[0]
+    assert n["score_status"] == "model_error" and "невалидный JSON" in n["queue_error"]
+    it = rows("fetch_items")[0]
+    assert it["status"] == "model_error" and "невалидный JSON" in it["note"]
+    assert scoring_queue.process_one(sc) == "empty"               # больше не пытаемся бесконечно
+    with db.session() as con:
+        assert journal.item_detail(con, it["id"])["status_label"] == "ошибка модели"
+
+
+def test_critical_news_gets_emergency_flag_without_model(env):
+    t = "Неизвестные подожгли здание рудника «Джеруй»"
+    collector(one_article("https://t.kg/fire", t), run_queue=False).run_news(src())
+    with db.session() as con:
+        p = scoring_queue.pending_critical(con, "2026-12-31")
+        assert len(p) == 1 and p[0]["title"] == t and p[0]["emergency"]["groups"]
+        row = journal.items(con)["items"][0]
+        assert row["critical_pending"] is True and row["impact"] is None          # число влияния не выдумываем
+        assert "критичного" in journal.item_detail(con, row["id"])["reason"] or "критического" in journal.item_detail(con, row["id"])["reason"]
+    from fastapi.testclient import TestClient
+    from app import api
+    ev = TestClient(api.app).get("/api/events").json()
+    assert ev["pending"] and ev["pending"][0]["title"] == t and ev["items"] == []
+
+
+def test_prefilter_scores_obvious_noise_immediately(env):
+    t = "Футбольный матч: сборная выиграла турнир"
+    pages = {"https://t.kg/rss": ok(rss([(t, "https://t.kg/sport/1", "d", "Wed, 01 Dec 2026 10:00:00 +0000")])),
+             "https://t.kg/sport/1": ok(article(t, "2026-12-01", "Сборная страны выиграла матч и стала победителем турнира среди клубов. " * 3))}
+    collector(pages, run_queue=False).run_news(src())
+    it, sc = rows("fetch_items")[0], rows("scores")[0]
+    assert it["status"] == "not_relevant" and sc["method"] == "prefilter" and sc["relevant"] == 0 and rows("news")[0]["score_status"] == "scored"
+
+
+def test_queue_is_newest_critical_first(env):
+    p1 = one_article("https://t.kg/a", "Обычная новость про Талас")
+    p2 = {"https://t.kg/rss2": ok(rss([("Подожгли рудник Джеруй", "https://t.kg/b", "d", "Wed, 01 Dec 2026 09:00:00 +0000")])),
+          "https://t.kg/b": ok(article("Подожгли рудник Джеруй", "2026-12-01"))}
+    collector(p1, run_queue=False).run_news(src())
+    collector(p2, run_queue=False).run_news(src(name="B", url="https://t.kg/rss2"))
+    seen = []
+
+    class Spy(FakeScorer):
+        def score(self, title, *a, **kw):
+            seen.append(title)
+            return super().score(title, *a, **kw)
+    scoring_queue.process_all(Spy())
+    assert seen[0] == "Подожгли рудник Джеруй"                     # критичная — первой
+
+
+def test_old_database_is_migrated(tmp_path, monkeypatch):
+    import sqlite3
+    cfg = config.load()
+    monkeypatch.setitem(cfg, "mode", "live")
+    monkeypatch.setitem(cfg["paths"], "db_live", str(tmp_path / "old.db"))
+    con = sqlite3.connect(tmp_path / "old.db")
+    con.executescript("CREATE TABLE news(id INTEGER PRIMARY KEY, source TEXT, url TEXT, title TEXT, text TEXT, lang TEXT, published_at TEXT,"
+                      " collected_at TEXT, dup_of INTEGER, src_count INTEGER, is_demo INTEGER, vec BLOB);"
+                      "CREATE TABLE scores(news_id INTEGER PRIMARY KEY, relevant INTEGER, impact INTEGER, tone TEXT, cat_econ INTEGER, cat_polit INTEGER,"
+                      " cat_social INTEGER, cat_tech INTEGER, cat_nature INTEGER, main_category TEXT, departments TEXT, explanation TEXT, confidence TEXT,"
+                      " needs_review INTEGER, method TEXT, scored_at TEXT, details TEXT);"
+                      "CREATE TABLE neighbors(news_id INTEGER, ref_id TEXT, similarity REAL, rank INTEGER);"
+                      "INSERT INTO news(id,title,published_at) VALUES(1,'a','2020-01-01'),(2,'b','2020-01-01');"
+                      "INSERT INTO scores(news_id,relevant,impact,method) VALUES(1,1,-2,'knn+rules');")
+    con.commit(); con.close()
+    db.init()
+    r = {x["id"]: x for x in rows("news")}
+    assert r[1]["score_status"] == "scored" and r[2]["score_status"] == "queued"        # прежние оценки сохранены, остальное в очередь
+    assert "vec" not in r[1] and not rows("sqlite_master", "WHERE name='neighbors'") and rows("sqlite_master", "WHERE name='prompt_examples'")

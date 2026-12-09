@@ -8,15 +8,13 @@ import hashlib
 import json
 import math
 import threading
-import time
 from dataclasses import dataclass
 
 from pydantic import BaseModel, ValidationError, field_validator
 
-from . import config, llm_prompt, llm_server, modifiers, rules
+from . import config, llm_prompt, modifiers, rules
 from .llm_client import MODEL_LOCK, Client, ModelBadOutput, ModelUnavailable
 from .llm_prompt import CAT_KEYS, DEPARTMENTS, EXPLANATION_MAX
-from .preprocess import clean_text
 from .retrieval import Retriever
 
 CATS = ["econ", "polit", "social", "tech", "nature"]
@@ -218,6 +216,11 @@ class Scorer:
         for part in (c["model_file"], c["prompt_version"], json.dumps(messages, ensure_ascii=False)):
             h.update(part.encode("utf-8"))
         return h.hexdigest()
+
+    def is_cached(self, title: str, text: str = "", source: str = "", date: str | None = None, exclude_urls=(), exclude_ids=()) -> bool:
+        """Есть ли уже ответ модели на эту новость (тогда сервер модели не нужен)."""
+        examples = self.find_examples(title, text, exclude_ids=exclude_ids, exclude_urls=exclude_urls)
+        return self.cache.get(self.cache_key(llm_prompt.build_messages(title, text, source, date or "", examples))) is not None
 
     # ---- запрос к модели (с кэшем, повторами и блокировкой «одна новость за раз»)
     def ask(self, messages: list[dict], use_cache: bool = True) -> dict:

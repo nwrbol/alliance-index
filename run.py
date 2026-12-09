@@ -2,7 +2,8 @@
 """Единая точка входа: python run.py   (из любой папки, в том числе кнопкой Run в VS Code).
 
 Сначала автоподготовка (только стандартная библиотека): папка проекта, версия Python, окружение .venv,
-библиотеки из requirements.txt, модель LaBSE. Затем: база → эталон → сайт, и браузер открывается сам.
+библиотеки из requirements.txt, локальная модель Qwen3.5 (llama-server + GGUF, scripts/setup_llm.py). Затем: сервер модели →
+база → эталон → сайт, и браузер открывается сам. Если модель не поднялась, сайт всё равно стартует: новости ждут в очереди.
 
 Использование: python run.py [--port 8000] [--host H] [--mode demo|live] [--no-browser]
 """
@@ -22,7 +23,6 @@ sys.path.insert(0, str(ROOT))
 VENV = ROOT / ".venv"
 REQ = ROOT / "requirements.txt"
 WHEELS = ROOT / "wheels"
-MODEL_DIR = ROOT / "models" / "LaBSE"
 SUPPORTED = ((3, 11), (3, 12))
 CHILD_ENV = "ALLIANCE_RUN_CHILD"   # внутренний: run.py уже перезапущен из .venv
 NO_VENV_ENV = "ALLIANCE_NO_VENV"   # =1: не создавать .venv (Docker, свой venv)
@@ -137,10 +137,10 @@ def ensure_deps(py):
         if rc != 0:
             say("из wheels/ установить не удалось — пробую через интернет…")
     if rc != 0:
-        rc = pip(py, ["install", "--extra-index-url", "https://download.pytorch.org/whl/cpu", "-r", str(REQ)])
+        rc = pip(py, ["install", "-r", str(REQ)])
     if rc != 0:
         fail("не удалось установить библиотеки (код %s)" % rc,
-             "pip завершился с ошибкой — чаще всего нет интернета или он блокирует pypi.org / download.pytorch.org.",
+             "pip завершился с ошибкой — чаще всего нет интернета или он блокирует pypi.org.",
              "проверьте подключение и запустите python run.py ещё раз; без интернета положите рядом с run.py "
              "папку wheels/ с нужными пакетами")
     marker.write_text(want, encoding="utf-8")
@@ -167,19 +167,20 @@ def prepare_and_relaunch():
     sys.exit(rc)
 
 
-def ensure_model():
-    if (MODEL_DIR / "config.json").exists():
-        say("модель LaBSE найдена")
-        return
-    say("модель LaBSE не найдена — скачиваю (~1,9 ГБ, нужен интернет, это один раз)…")
-    rc = subprocess.call([sys.executable, str(ROOT / "scripts" / "download_model.py")],
-                         env=dict(os.environ, PYTHONUTF8="1"))
-    if rc != 0 or not (MODEL_DIR / "config.json").exists():
-        fail("не удалось скачать модель LaBSE",
-             "скачивание остановилось (код %s): нет интернета, нет места на диске (нужно ~4 ГБ) или huggingface.co недоступен." % rc,
-             "проверьте интернет и запустите python run.py ещё раз (докачка продолжится); "
-             "или скопируйте готовую папку models/LaBSE из другого экземпляра проекта")
-    say("модель LaBSE скачана")
+def ensure_llm():
+    """Ставит llama-server и модель Qwen3.5, если их ещё нет (нужен интернет один раз). Возвращает True, если всё на месте."""
+    from app import llm_server
+    if llm_server.installed():
+        say("локальная модель найдена: " + llm_server.model_path().name)
+        return True
+    say("локальной модели нет — скачиваю llama-server (~25 МБ) и Qwen3.5 (~3 ГБ для 4B Q4_K_M), нужен интернет, это один раз…")
+    rc = subprocess.call([sys.executable, str(ROOT / "scripts" / "setup_llm.py"), "--no-test"], env=dict(os.environ, PYTHONUTF8="1"))
+    if rc != 0 or not llm_server.installed():
+        say("ПРЕДУПРЕЖДЕНИЕ: модель не установлена (код %s). Сайт запустится, но новости будут ждать в очереди. "
+            "Повторите: python scripts/setup_llm.py" % rc)
+        return False
+    say("модель установлена")
+    return True
 
 
 def port_is_free(host, port):
@@ -215,9 +216,7 @@ def serve():
     ap.add_argument("--no-browser", action="store_true", help="не открывать браузер")
     a = ap.parse_args()
 
-    ensure_model()
-
-    from app import config, db
+    from app import config, db, llm_server
     cfg = config.load()
     if a.mode:
         cfg["mode"] = a.mode
@@ -227,17 +226,27 @@ def serve():
         fail("порт %d занят" % port, "на этом порту уже работает другая программа (возможно, сайт уже запущен).",
              "закройте её или запустите на другом порту:  python run.py --port %d" % (port + 1))
 
+    llm_ok = False
+    if ensure_llm():
+        say("запускаю сервер модели (llama.cpp %s)…" % cfg["llm_core"]["llama_cpp_build"])
+        llm_ok = llm_server.start()
+        say("сервер модели готов" if llm_ok else "сервер модели не поднялся (журнал: llm/llama-server.log) — сайт запустится, новости будут ждать в очереди")
+
     db.init()
     print("[1/4] База данных готова:", config.path("db"), flush=True)
-    from app.reference import load_reference
+    from app.llm_core import load_reference
     ref = load_reference()
-    print(f"[2/4] Эталон: {len(ref.rows)} новостей, векторы готовы (кэш data/embeddings/)", flush=True)
-    print(f"[3/4] Режим: {cfg['mode']} (демо-данные загрузятся при старте сервера)", flush=True)
+    print(f"[2/4] Эталон: {len(ref.rows)} новостей (подбор примеров BM25, без нейросети)", flush=True)
+    mname = cfg["llm_core"]["model_name"]
+    print(f"[3/4] Режим: {cfg['mode']}; модель оценки {mname}: " + ("работает" if llm_ok else "недоступна, новости ждут в очереди"), flush=True)
     print("[4/4] Запускаю сайт: http://localhost:%d  (остановка: Ctrl+C)" % port, flush=True)
     if not a.no_browser:
         open_browser_later(port)
     import uvicorn
-    uvicorn.run("app.api:app", host=host, port=port, log_level="info")
+    try:
+        uvicorn.run("app.api:app", host=host, port=port, log_level="info")
+    finally:
+        llm_server.stop()   # llama-server гасим вместе с сайтом
 
 
 def main():
