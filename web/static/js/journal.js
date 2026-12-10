@@ -38,7 +38,7 @@ function filterQuery() {
   const fd = new FormData(document.getElementById("jf"));
   const q = new URLSearchParams();
   for (const k of ["source", "group", "status", "from", "to", "category", "tone", "q"]) if (fd.get(k) && String(fd.get(k)).trim()) q.set(k, String(fd.get(k)).trim());
-  for (const k of ["relevant", "review"]) if (fd.get(k)) q.set(k, 1);
+  for (const k of ["relevant", "review", "edited"]) if (fd.get(k)) q.set(k, 1);
   q.set("sort", sortKey); q.set("order", sortOrder);
   return q;
 }
@@ -63,7 +63,7 @@ function itemRow(i) {
     <td>${esc(fmtPub(i.published_at))}${i.date_is_collected ? '<div class="note">дата сбора</div>' : ""}</td>
     <td>${esc(i.group)}</td>
     <td>${link(i.url, i.source_name)} <span class="muted">↗</span></td>
-    <td>${esc(i.title || "(без заголовка)")}${i.needs_review ? ' <span class="chip review">проверить</span>' : ""}${i.critical_pending ? ' <span class="chip critical">критично, ожидает оценки модели</span>' : ""}</td>
+    <td>${esc(i.title || "(без заголовка)")}${i.needs_review ? ' <span class="chip review">проверить</span>' : ""}${editedChip(i)}${i.critical_pending ? ' <span class="chip critical">критично, ожидает оценки модели</span>' : ""}</td>
     <td>${catCell(i)}</td><td>${deptCell(i)}</td><td>${impactBadge(i)}</td><td>${toneCell(i)}</td><td>${st(i.status)}</td></tr>`;
 }
 
@@ -160,7 +160,18 @@ function panelHtml(it) {
     head = `<div class="jblock jwide"><p><b>${esc(it.status_label)}.</b> ${esc(it.reason)}</p></div>`;
   }
   if (it.score) body = scoreBlocks(it, it.score, it.status === "duplicate");
-  return head + body + collectBlock(it);
+  return head + body + collectBlock(it) + editPanel(it);
+}
+
+// Исправление оценки: кто и когда исправил, пометка «модель обновилась», кнопка (роли Руководство и Аналитик; у дублей — к исходной новости)
+function editPanel(it) {
+  const sc = it.score || {};
+  const note = sc.assessment_source && sc.assessment_source !== "model"
+    ? `<p class="small">${editedChip({ ...sc, edited_by: sc.edited_by, edited_at: sc.edited_at })} ${esc(sc.edited_by || "")}, ${esc(fmtDay(sc.edited_at))}${sc.edit_reason ? " — " + esc(sc.edit_reason) : ""}</p>
+       <p class="small muted">Оценка модели: влияние ${signed((sc.model_values || {}).impact || 0)}, ${(sc.model_values || {}).relevant ? "касается" : "не касается"}. Выше — итоговая оценка.</p>` : "";
+  const target = it.edit_target;
+  const btn = canEdit() && it.score && target ? `<p><a class="btn ghost" href="/item/${target}/edit">Исправить оценку${it.dup_of ? " исходной новости" : ""}</a></p>` : "";
+  return note || btn ? `<div class="jblock"><h3>Исправление оценки</h3>${note}${btn}</div>` : "";
 }
 
 function wirePanel(row) {

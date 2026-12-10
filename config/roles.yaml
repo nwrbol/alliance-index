@@ -8,6 +8,9 @@ default_role: management
 # Логинов нет: это чистота интерфейса, а не защита.
 dashboard_roles: [management, analyst]
 
+# Кнопка «Исправить оценку» (ручная правка поверх ответа модели). У остальных ролей её нет. Логинов нет: «кто правит» — это учёт, а не защита.
+edit_roles: [management, analyst]
+
 # priority = |impact| × K_cat × K_dept × K_crit × K_sign × 0.5^(возраст_дней / half_life_days)
 #   K_cat  = 1 + Σ(w_c × cat_c) / (5 × Σ w_c)       — от 1 до 2: насколько новость в «контуре» роли
 #   K_dept = dept_main_bonus, если главная служба новости входит в службы роли; dept_bonus, если входит любая другая; иначе 1

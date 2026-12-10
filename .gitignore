@@ -1,21 +1,55 @@
+# Модели и бинарники — скачиваются при первом запуске (python run.py → scripts/setup_llm.py)
+models/
+llm/*
+!llm/README.md
+!llm/manifest.json
+*.gguf
+*.safetensors
+*.onnx
+*.pt
+*.bin
+
+# Окружение и кэши
+.venv/
+venv/
+wheels/
 __pycache__/
 *.pyc
 .pytest_cache/
-.venv/
-wheels/
-models/
+.deps_hash
+
+# Базы и логи — создаются при запуске
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+logs/
+*.log
 data/app.db
 data/embeddings/
 data/cache/
 data/live/
-*.log
 data/app_demo.db*
 data/app_live.db*
+data/archive.db*
+data/llm_cache.jsonl
+
+# Секреты
+.env
+*.local.yaml
+
+# Разовые выгрузки
+/scored*.csv
+*.zip
+*.7z
+
 # тяжёлые растровые материалы дизайн-системы (лежат локально, исходный архив у организаторов)
 design/*/assets/hero-bg.jpg
 design/*/assets/texture-*.png
 
-# локальная модель оценки: сервер llama.cpp и кэш ответов (ставятся scripts/setup_llm.py)
-llm/
-data/llm_cache.jsonl
-data/archive.db*
+# Системное
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

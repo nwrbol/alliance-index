@@ -15,7 +15,7 @@ async function loadRoleFeed() {
   if (feedOpts.quick === "econ") items = items.filter(e => e.cat_econ >= 2);
   if (feedOpts.quick === "polit") items = items.filter(e => e.cat_polit >= 2);
   const note = $("role-feed-note");
-  if (note) note.textContent = `Показано ${items.length} из ${r.total}` + (r.hidden_by_role && !feedOpts.all ? `; фильтр роли скрыл ещё ${r.hidden_by_role} (кнопка «Показать все» снимает его, порядок остаётся ролевым)` : "");
+  if (note && APP.mode !== "demo") note.textContent = `Показано ${items.length} из ${r.total}` + (r.hidden_by_role && !feedOpts.all ? `; фильтр роли скрыл ещё ${r.hidden_by_role} (кнопка «Показать все» снимает его, порядок остаётся ролевым)` : "");
   box.innerHTML = pendingHtml(r.pending) + (items.length ? items.map(cardHtml).join("") : '<p class="muted">Для этой роли событий нет.</p>');
   wireCards(box);
 }
@@ -27,7 +27,7 @@ async function loadAttention() {
   const r = await api("/api/attention?role=" + APP.role);
   box.innerHTML = r.items.length ? r.items.map(e => `<div class="attention-item">
       <span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span>
-      <div><a class="title" href="/event/${e.id}"><b>${esc(e.title)}</b></a>${e.critical ? ' <span class="chip critical">критическое</span>' : ""}
+      <div><a class="title" href="/event/${e.id}"><b>${esc(e.title)}</b></a>${e.critical ? ' <span class="chip critical">критическое</span>' : ""}${editedChip(e)}
         <div class="small">${esc(e.explanation)}</div>
         <div class="tags">${mainDept(e)}<span class="muted small">${esc(fmtWhen(e.published_at))} · ${esc(e.source)}</span></div></div></div>`).join("")
     : `<div class="calm-plate">${esc(r.empty_text)}</div>`;
@@ -93,12 +93,6 @@ function wireAnalyst() {
     f.querySelectorAll("[data-quick]").forEach(x => x.classList.toggle("dark", x === b));
     loadRoleFeed().catch(console.error);
   }));
-  const allBtn = $("show-all-news");
-  allBtn.addEventListener("click", () => {
-    feedOpts.all = !feedOpts.all;
-    allBtn.textContent = feedOpts.all ? "Вернуть фильтр аналитика" : "Показать все новости";
-    loadRoleFeed().catch(console.error);
-  });
   f.querySelector('[data-quick="all"]').classList.add("dark");
 }
 

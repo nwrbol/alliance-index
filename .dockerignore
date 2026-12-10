@@ -1,0 +1,20 @@
+# В образ не копируем то, что скачивается или создаётся при запуске (иначе модель на 3 ГБ попадёт в контекст сборки)
+.git
+.venv
+venv
+wheels
+models
+llm/bin
+llm/*.log
+llm/download.json
+__pycache__
+*.pyc
+.pytest_cache
+*.db
+*.db-wal
+*.db-shm
+data/llm_cache.jsonl
+data/archive.db*
+docs
+design
+tests

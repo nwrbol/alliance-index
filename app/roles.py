@@ -29,6 +29,8 @@ def load_roles() -> dict:
             check(cond.get("departments_any", []), f"фильтр роли {rid}")
     for t in cfg["worker_topics"]:
         check(t["departments"], f"тема {t['id']}")
+    if not set(cfg.get("edit_roles") or []) <= set(cfg["roles"]):
+        raise ValueError("roles.yaml: edit_roles содержит неизвестную роль")
     if cfg["default_role"] not in cfg["roles"]:
         raise ValueError("roles.yaml: default_role не из списка ролей")
     return cfg
@@ -104,7 +106,9 @@ def department_ids(item: dict) -> list[str]:
 
 def is_critical(item: dict) -> bool:
     """Критическое событие: правило-маркер (поджог, захват, ограбление, пострадавшие, остановка работ) сработало для новости о компании
-    или оно поправило ответ модели. Флаг ставит уровень 1 (rules.analyze); здесь он только читается."""
+    или оно поправило ответ модели. Флаг ставит уровень 1 (rules.analyze); здесь он только читается. Ручная правка флага (critical_override) главнее."""
+    if item.get("critical_override") is not None:
+        return bool(item["critical_override"])
     r = (item.get("details") or {}).get("rules") or {}
     if r.get("applied") == "critical":
         return True

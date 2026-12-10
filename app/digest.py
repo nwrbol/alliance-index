@@ -12,7 +12,7 @@ def build(con, as_of: str | None = None) -> dict:
     delta = value - cur[1]["value"] if len(cur) > 1 else 0.0
     rows = con.execute(
         "SELECT c.ref_id, c.label, c.value, s.explanation, s.impact, n.published_at, n.url FROM contributions c "
-        "JOIN scores s ON s.news_id=CAST(c.ref_id AS INTEGER) JOIN news n ON n.id=s.news_id "
+        "JOIN v_assessment s ON s.news_id=CAST(c.ref_id AS INTEGER) JOIN v_news n ON n.id=s.news_id "
         "WHERE c.ts=? AND c.kind='news' ORDER BY ABS(c.value) DESC LIMIT 3", (cur[0]["ts"] if cur else as_of,)).fetchall()
     events = [{"title": r["label"], "impact": r["impact"], "contribution": round(r["value"], 2), "date": r["published_at"],
                "explanation": r["explanation"], "url": r["url"]} for r in rows]

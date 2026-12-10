@@ -8,7 +8,7 @@
   <link rel="preload" href="/static/fonts/Onest-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/static/css/tokens.css?v={{ static_v }}">
   <link rel="stylesheet" href="/static/css/main.css?v={{ static_v }}">
-  <script>window.APP = {{ {"mode": mode, "asOf": as_of, "marker": marker, "markerMid": marker_mid, "catLabels": cat_labels, "role": role, "indexWeights": index_weights, "workerLabels": worker_labels, "dashboardRoles": dashboard_roles, "defaultRole": default_role} | tojson }};</script>
+  <script>window.APP = {{ {"mode": mode, "asOf": as_of, "marker": marker, "markerMid": marker_mid, "catLabels": cat_labels, "role": role, "indexWeights": index_weights, "workerLabels": worker_labels, "dashboardRoles": dashboard_roles, "defaultRole": default_role, "editRoles": edit_roles} | tojson }};</script>
 </head>
 <body>
   <header class="topbar"><div class="inner">
@@ -20,7 +20,6 @@
       <a href="/journal" class="{{ 'active' if active=='journal' }}">Журнал</a>
       {% if role is none %}<a href="/dashboard" class="nav-dashboard" hidden>Дашборды</a>   {# журнал не зависит от роли: пункт показывает/прячет скрипт по cookie #}
       {% elif dashboard_allowed %}<a href="/dashboard" class="{{ 'active' if active in ('dashboard', 'quality') }}">Дашборды</a>{% endif %}
-      <a href="/settings" class="{{ 'active' if active=='settings' }}">Настройки</a>
     </nav>
     {% if role_switch %}
     <form method="get" class="tabs role-switch" id="role-switch" aria-label="Роль">
@@ -28,19 +27,16 @@
     </form>
     {% endif %}
   </div></header>
-  {% if mode == 'demo' %}<div class="banner">ДЕМО-РЕЖИМ: показаны реальные новости 2020–2021 гг. из собранного набора, показатели — синтетические. «Сегодня» = {{ as_of }}.</div>{% endif %}
   <div class="banner warn-banner" id="offline-banner" hidden></div>
   <div class="banner" id="queue-banner" hidden></div>
-  <div class="statusbar" id="statusbar"></div>
   <main>{% block content %}{% endblock %}</main>
-  <footer class="footer"><div class="inner"><img src="/static/img/logo-mono-white.svg" alt="Альянс Алтын" width="105" height="40"><p>Прототип. Оценки ставит локальная модель Qwen3.5 по примерам из эталона новостей и правилам проверки; они не заменяют решение руководителя.
-    {% if role is none %}<a class="footer-quality" href="/quality" hidden>Методика и качество</a>{% elif dashboard_allowed %}<a class="footer-quality" href="/quality">Методика и качество</a>{% endif %}</p></div></footer>
+  <footer class="footer"><div class="inner"><img src="/static/img/logo-mono-white.svg" alt="Альянс Алтын" width="105" height="40"></div></footer>
   <script>
-    // Журнал не зависит от роли: пункт «Дашборды» и ссылка «Методика и качество» показываются только ролям из config/roles.yaml (по cookie)
+    // Журнал не зависит от роли: пункт «Дашборды» показывается только ролям из config/roles.yaml (по cookie)
     (function () {
       var m = document.cookie.match(/(?:^|; )role=([^;]*)/), role = m ? decodeURIComponent(m[1]) : null;
       var ok = (window.APP.dashboardRoles || []).indexOf(role || window.APP.defaultRole) >= 0;
-      if (ok) document.querySelectorAll(".nav-dashboard, .footer-quality").forEach(function (e) { e.hidden = false; });
+      if (ok) document.querySelectorAll(".nav-dashboard").forEach(function (e) { e.hidden = false; });
     })();
   </script>
   <script src="/static/js/api.js?v={{ static_v }}"></script>

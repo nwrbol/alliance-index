@@ -1,0 +1,56 @@
+{
+  "_comment": "Справочная копия: то, что скачивает scripts/setup_llm.py. Источник правды — config.yaml (llm_core); совпадение проверяет tests/test_manifest.py. Только официальные ссылки: Hugging Face (модель) и GitHub Releases ggml-org/llama.cpp (llama-server).",
+  "llama_server": {
+    "repo": "https://github.com/ggml-org/llama.cpp",
+    "build": "b13104",
+    "install_dir": "llm/bin",
+    "assets": {
+      "windows-cpu": {
+        "file": "llama-b13104-bin-win-cpu-x64.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13104/llama-b13104-bin-win-cpu-x64.zip",
+        "size": 25664641,
+        "sha256": "b790121a6b2ef6c3d7fc5e8ac5359fc83cb81d25f35bd30af8d7c152900d996f"
+      },
+      "windows-vulkan": {
+        "file": "llama-b13104-bin-win-vulkan-x64.zip",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13104/llama-b13104-bin-win-vulkan-x64.zip",
+        "size": 38775658,
+        "sha256": "7cf7731737e2dcd2e60ec1488364a3222a61e34e5b731ae915e9c40da1a72b8f"
+      },
+      "linux-cpu": {
+        "file": "llama-b13104-bin-ubuntu-x64.tar.gz",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13104/llama-b13104-bin-ubuntu-x64.tar.gz",
+        "size": 23860111,
+        "sha256": "6d197378e438f8f56df49dfde11c24bac0a5b675f626a391ecf661002854b68d"
+      },
+      "linux-vulkan": {
+        "file": "llama-b13104-bin-ubuntu-vulkan-x64.tar.gz",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13104/llama-b13104-bin-ubuntu-vulkan-x64.tar.gz",
+        "size": 36697179,
+        "sha256": "62d9ba61d52a9a01ac2e7e89a56bab5a0c9658f0650f3e51a628252e1b545fe4"
+      },
+      "macos-arm64": {
+        "file": "llama-b13104-bin-macos-arm64.tar.gz",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13104/llama-b13104-bin-macos-arm64.tar.gz",
+        "size": 17257257,
+        "sha256": "559333ba5472d4fad64994eb354db987545db9347bb1cf30948b400c6effd009"
+      },
+      "macos-x64": {
+        "file": "llama-b13104-bin-macos-x64.tar.gz",
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13104/llama-b13104-bin-macos-x64.tar.gz",
+        "size": 12837663,
+        "sha256": "3138e964bcecc34b47182911b43163afca450cbbbd9e6154cb430cf0ddd78214"
+      }
+    }
+  },
+  "model": {
+    "name": "Qwen3.5-4B",
+    "repo": "bartowski/Qwen_Qwen3.5-4B-GGUF",
+    "file": "Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+    "url": "https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF/resolve/main/Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+    "size": 3013027808,
+    "sha256": "13c16f426047e2de38cd075bdade4a7bcbc8c774384876f677740cda65f8a983",
+    "license": "Apache 2.0",
+    "install_dir": "models/qwen"
+  }
+}

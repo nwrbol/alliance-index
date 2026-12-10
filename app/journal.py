@@ -20,7 +20,8 @@ def sources_state(con) -> list[dict]:
             st = dict(con.execute("SELECT COUNT(*) AS runs, SUM(status IN ('error','robots_denied','no_access')) AS errors, SUM(items_found) AS found, "
                                   "SUM(items_new) AS new FROM fetch_runs WHERE source_name=? AND started_at>=?", (src["name"], since)).fetchone())
             # «касаются компании» считаем по журналу материалов: оценка приходит позже сбора (очередь модели)
-            st["relevant"] = con.execute("SELECT COUNT(*) FROM fetch_items WHERE source_name=? AND collected_at>=? AND relevant=1 AND status='scored'",
+            st["relevant"] = con.execute("SELECT COUNT(*) FROM fetch_items fi JOIN v_assessment s ON s.news_id=fi.news_id WHERE fi.source_name=? AND fi.collected_at>=? "
+                                         "AND s.relevant=1 AND fi.status IN ('scored','not_relevant')",
                                          (src["name"], since)).fetchone()[0]
         else:   # у выключенного источника запусков нет; запись о причине — не запуск и не ошибка
             st = {"runs": 0, "errors": 0, "found": 0, "new": 0, "relevant": 0}
@@ -77,16 +78,21 @@ def prompt_examples(con, news_id: int, refs: dict, limit: int = 8) -> list[dict]
     return out
 
 # pubkey: что считать датой публикации (время, если есть; иначе дата; иначе момент сбора)
-_PUB = "COALESCE(NULLIF(fi.published_time,''), NULLIF(fi.published_at,''), fi.collected_at)"
-_BASE = ("SELECT fi.id, fi.collected_at, fi.published_at, fi.published_time, fi.source_name, fi.source_group, fi.url, fi.title, fi.status, "
+_PUB = ("COALESCE(CASE WHEN s.published_override IS NOT NULL AND fi.news_id=nn.id THEN s.published_override END, "
+        "NULLIF(fi.published_time,''), NULLIF(fi.published_at,''), fi.collected_at)")
+_BASE = ("SELECT fi.id, fi.collected_at, fi.published_at, fi.published_time, fi.source_name, fi.source_group, fi.url, "
+         "CASE WHEN s.title_override IS NOT NULL AND fi.news_id=nn.id THEN s.title_override ELSE fi.title END AS title, fi.status, "
+         "s.published_override AS published_override, s.assessment_source AS assessment_source, s.edited_by AS edited_by, s.edited_at AS edited_at, "
+         "s.edited_fields AS edited_fields, s.model_changed AS model_changed, s.edit_reason AS edit_reason, "
+         "s.model_relevant AS model_relevant, s.model_tone AS model_tone, s.model_impact AS model_impact, "
          "fi.news_id, fi.dup_of, fi.note, s.news_id AS scored_id, s.relevant, s.impact, s.tone, s.main_category, s.cat_econ, s.cat_polit, "
          "s.cat_social, s.cat_tech, s.cat_nature, s.needs_review, s.departments, s.explanation, s.confidence, "
          "s.departments_detail, nn.emergency AS emergency, nn.queue_error AS queue_error, nn.attempts AS attempts, " + _PUB + " AS pubkey "
-         "FROM fetch_items fi LEFT JOIN scores s ON s.news_id=COALESCE(fi.dup_of, fi.news_id) "
-         "LEFT JOIN news nn ON nn.id=COALESCE(fi.dup_of, fi.news_id)")
+         "FROM fetch_items fi LEFT JOIN v_assessment s ON s.news_id=COALESCE(fi.dup_of, fi.news_id) "
+         "LEFT JOIN v_news nn ON nn.id=COALESCE(fi.dup_of, fi.news_id)")
 
 
-def _where(source="", group="", status="", dfrom="", dto="", relevant=0, category="", tone="", review=0, q=""):
+def _where(source="", group="", status="", dfrom="", dto="", relevant=0, category="", tone="", review=0, q="", edited=0):
     w, args = " WHERE 1=1", []
     for cond, val in ((" AND fi.source_name=?", source), (" AND fi.source_group=?", group), (" AND fi.status=?", status),
                       (" AND s.main_category=?", category), (" AND s.tone=?", tone)):
@@ -100,6 +106,8 @@ def _where(source="", group="", status="", dfrom="", dto="", relevant=0, categor
         w += " AND s.relevant=1"
     if review:
         w += " AND s.needs_review=1"
+    if edited:   # «Только исправленные вручную»
+        w += " AND s.assessment_source IN ('manual','mixed')"
     if q:
         w += " AND lowerpy(fi.title) LIKE ?"; args.append("%" + q.strip().lower() + "%")
     return w, args
@@ -146,13 +154,19 @@ def _row(r) -> dict:
         "news_id": r["news_id"], "dup_of": r["dup_of"], "note": r["note"] or "",
         "critical_pending": bool(r["status"] == "queued" and r["emergency"]),
         "departments": departments.parse_detail(r["departments_detail"], r["departments"]) if (scored and r["relevant"]) else [],
+        "assessment_source": (r["assessment_source"] or "model") if scored else "", "edited_by": r["edited_by"] if scored else None,
+        "edited_at": r["edited_at"] if scored else None, "edited_fields": json.loads(r["edited_fields"]) if (scored and r["edited_fields"]) else [],
+        "model_changed": bool(r["model_changed"]) if scored else False,
+        "can_edit": bool(scored and r["news_id"] and not r["dup_of"]), "edit_url": f"/item/{r['news_id']}/edit" if (scored and r["news_id"] and not r["dup_of"]) else "",
+        "edit_target": r["dup_of"] or r["news_id"],
     }
 
 
 def items(con, page=1, sort="date", order="desc", **flt) -> dict:
     _con(con)
     where, args = _where(**flt)
-    total = con.execute("SELECT COUNT(*) FROM fetch_items fi LEFT JOIN scores s ON s.news_id=COALESCE(fi.dup_of, fi.news_id)" + where, args).fetchone()[0]
+    total = con.execute("SELECT COUNT(*) FROM fetch_items fi LEFT JOIN v_assessment s ON s.news_id=COALESCE(fi.dup_of, fi.news_id) "
+                         "LEFT JOIN v_news nn ON nn.id=COALESCE(fi.dup_of, fi.news_id)" + where, args).fetchone()[0]
     page = max(int(page or 1), 1)
     rows = con.execute(_BASE + where + _order(sort, order) + " LIMIT ? OFFSET ?", args + [PAGE_SIZE, (page - 1) * PAGE_SIZE]).fetchall()
     return {"items": [_row(r) for r in rows], "total": total, "page": page, "pages": max(1, -(-total // PAGE_SIZE)), "page_size": PAGE_SIZE,
@@ -161,7 +175,7 @@ def items(con, page=1, sort="date", order="desc", **flt) -> dict:
 
 CSV_COLUMNS = ["published_at", "date_is_collected", "collected_at", "group", "source_name", "title", "url", "status", "relevant", "tone", "impact",
                "main_category", "cat_econ", "cat_polit", "cat_social", "cat_tech", "cat_nature", "departments", "departments_reasons", "explanation", "confidence",
-               "needs_review", "news_id", "dup_of", "note"]
+               "needs_review", "news_id", "dup_of", "note", "assessment_source", "edited_fields", "edited_by", "edited_at"]
 
 
 def items_csv(con, sort="date", order="desc", **flt) -> str:
@@ -179,12 +193,13 @@ def items_csv(con, sort="date", order="desc", **flt) -> str:
                     *[r["cat_" + c] if scored else "" for c in CAT_LABELS], (r["departments"] or "") if scored else "",
                     " | ".join(f"{x['name']}: {x['reason']}" + (" [правило]" if x.get("source") == "rule" else "") for x in d["departments"]),
                     (r["explanation"] or "") if scored else "", (r["confidence"] or "") if scored else "", int(d["needs_review"]),
-                    d["news_id"] or "", d["dup_of"] or "", d["note"]])
+                    d["news_id"] or "", d["dup_of"] or "", d["note"], d["assessment_source"], ";".join(d["edited_fields"]), d["edited_by"] or "",
+                    d["edited_at"] or ""])
     return "\ufeff" + buf.getvalue()   # BOM: Excel открывает кириллицу правильно
 
 
 def _score_block(con, nid: int, refs: dict, n_examples: int) -> dict | None:
-    r = con.execute("SELECT * FROM scores WHERE news_id=?", (nid,)).fetchone()
+    r = con.execute("SELECT * FROM v_assessment WHERE news_id=?", (nid,)).fetchone()
     if not r:
         return None
     det = json.loads(r["details"]) if r["details"] else {}
@@ -199,7 +214,10 @@ def _score_block(con, nid: int, refs: dict, n_examples: int) -> dict | None:
             "llm_status": LLM_STATUS_LABELS.get(r["llm_status"], r["llm_status"] or ""), "llm_build": r["llm_build"] or "",
             "llm_latency_s": round(r["llm_latency_ms"] / 1000, 1) if r["llm_latency_ms"] else None, "prompt_version": r["prompt_version"] or "",
             "rule_applied": rule or "", "model_answer": ma, "prefilter": det.get("prefilter", ""),
-            "examples": prompt_examples(con, nid, refs, n_examples)}
+            "examples": prompt_examples(con, nid, refs, n_examples),
+            "assessment_source": r["assessment_source"], "edited_by": r["edited_by"], "edited_at": r["edited_at"], "edit_reason": r["edit_reason"] or "",
+            "edited_fields": json.loads(r["edited_fields"]) if r["edited_fields"] else [], "model_changed": bool(r["model_changed"]),
+            "model_values": {"relevant": r["model_relevant"], "tone": r["model_tone"], "impact": r["model_impact"]}}
 
 
 def item_detail(con, item_id: int, refs: dict | None = None) -> dict | None:

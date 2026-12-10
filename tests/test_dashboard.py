@@ -281,10 +281,10 @@ def test_worker_gets_plaque_without_charts_and_no_menu_item(live):
     assert "Дашборды" not in live.get("/?role=worker").text.split('<nav class="nav">')[1].split("</nav>")[0]
 
 
-def test_quality_page_stays_open_for_management_and_analyst_with_footer_link(live):
+def test_quality_page_stays_open_for_management_and_analyst(live):
     for role in ("management", "analyst"):
         r = live.get(f"/quality?role={role}")
-        assert r.status_code == 200 and 'id="quality"' in r.text and 'class="footer-quality" href="/quality"' in r.text
+        assert r.status_code == 200 and 'id="quality"' in r.text and "footer-quality" not in r.text   # из подвала ссылку убрали
     assert "Раздел для руководства и аналитиков" in live.get("/quality?role=worker").text
     assert 'href="/quality"' in live.get("/dashboard?role=analyst").text                              # ссылка в заголовке дашборда
 

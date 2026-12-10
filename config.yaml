@@ -153,8 +153,7 @@ live:
 sources:
   # ---- Новости КР
   - {name: 24.kg, group: Новости КР, type: rss, url: "https://24.kg/rss/", interval_minutes: 15, enabled: true}
-  - {name: Kaktus.media, group: Новости КР, type: list_page, url: "https://kaktus.media/", link_selector: "a[href*='/doc/']", interval_minutes: 30, enabled: true,
-     note: "RSS закрыт robots.txt (Disallow: /?), поэтому берём главную страницу и статьи /doc/*.html — они разрешены"}
+  - {name: Kaktus.media, group: Новости КР, type: list_page, url: "https://kaktus.media/", link_selector: "a[href*='/doc/']", interval_minutes: 30, enabled: true}
   - {name: AKIpress, group: Новости КР, type: rss, url: "https://kg.akipress.org/rss/", interval_minutes: 20, enabled: true}
   - {name: Kloop, group: Новости КР, type: rss, url: "https://kloop.kg/feed/", interval_minutes: 30, enabled: true}
   - {name: Economist.kg, group: Новости КР, type: rss, url: "https://economist.kg/rss/", interval_minutes: 20, enabled: true}
@@ -217,6 +216,8 @@ llm_core:
     windows-vulkan: {file: llama-b13104-bin-win-vulkan-x64.zip,    sha256: 7cf7731737e2dcd2e60ec1488364a3222a61e34e5b731ae915e9c40da1a72b8f}
     linux-cpu:      {file: llama-b13104-bin-ubuntu-x64.tar.gz,     sha256: 6d197378e438f8f56df49dfde11c24bac0a5b675f626a391ecf661002854b68d}
     linux-vulkan:   {file: llama-b13104-bin-ubuntu-vulkan-x64.tar.gz, sha256: 62d9ba61d52a9a01ac2e7e89a56bab5a0c9658f0650f3e51a628252e1b545fe4}
+    macos-arm64:    {file: llama-b13104-bin-macos-arm64.tar.gz,    sha256: 559333ba5472d4fad64994eb354db987545db9347bb1cf30948b400c6effd009}   # Apple Silicon (Metal встроен; вариант cpu/vulkan не важен)
+    macos-x64:      {file: llama-b13104-bin-macos-x64.tar.gz,      sha256: 3138e964bcecc34b47182911b43163afca450cbbbd9e6154cb430cf0ddd78214}
   model_name: Qwen3.5-4B                      # так модель подписана на сайте
   model_repo: bartowski/Qwen_Qwen3.5-4B-GGUF  # instruct-версия, только текст (без mmproj), Apache 2.0
   model_file: Qwen_Qwen3.5-4B-Q4_K_M.gguf

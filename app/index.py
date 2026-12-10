@@ -25,7 +25,7 @@ def event_rows(con, t: datetime):
     d0 = (t - timedelta(days=win)).date().isoformat()
     return con.execute(
         "SELECT n.id, n.title, n.published_at, n.src_count, s.impact, s.main_category, s.details "
-        "FROM news n JOIN scores s ON s.news_id=n.id "
+        "FROM v_news n JOIN v_assessment s ON s.news_id=n.id "
         "WHERE s.relevant=1 AND s.impact!=0 AND n.dup_of IS NULL AND n.published_at>=? AND n.published_at<=?",
         (d0, t.date().isoformat() + "T99")).fetchall()
 

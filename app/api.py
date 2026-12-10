@@ -2,19 +2,20 @@
 import csv
 import io
 import json
+import sqlite3
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
-from fastapi.responses import HTMLResponse, Response
+from fastapi import Body, FastAPI, File, HTTPException, Query, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-from . import config, dashboard, db, demo, departments as deps, digest, index, roles, indicators, journal, live, llm_server, scheduler, scoring_queue
+from . import assessment, config, dashboard, db, demo, departments as deps, digest, index, roles, indicators, journal, live, llm_server, scheduler, scoring_queue
 from .llm_client import Client, ModelBadOutput, ModelUnavailable
 from .llm_core import Scorer, flat
 
@@ -73,6 +74,7 @@ def page(request: Request, name: str, role_aware: bool = True, **ctx):
             "role": role, "role_switch": role_aware, "roles": roles.public_roles() if role_aware else [],
             "role_name": roles.load_roles()["roles"][role]["name"] if role else "", "role_texts": roles.load_roles()["texts"],
             "index_weights": {"news": cfg["index"]["news_weight"], "indicators": cfg["index"]["indicators_weight"]},
+            "edit_roles": assessment.edit_roles(), "can_edit": role in assessment.edit_roles(),
             "dashboard_roles": roles.load_roles()["dashboard_roles"], "dashboard_allowed": role in roles.load_roles()["dashboard_roles"],
             "default_role": roles.default_role(),
             "worker_labels": roles.load_roles()["worker_status"]["labels"], "worker_hours": roles.load_roles()["worker_window_hours"],
@@ -98,6 +100,12 @@ def p_feed(request: Request):
 @app.get("/event/{event_id}", response_class=HTMLResponse)
 def p_event(request: Request, event_id: int):
     return page(request, "event.html", active="feed", event_id=event_id)
+
+
+@app.get("/item/{item_id}/edit", response_class=HTMLResponse)
+def p_edit(request: Request, item_id: int):
+    """Экран правки оценки (ссылка открывается напрямую). Роли без права правки видят пояснение вместо формы."""
+    return page(request, "edit.html", active="feed", item_id=item_id)
 
 
 @app.get("/check", response_class=HTMLResponse)
@@ -129,11 +137,6 @@ def p_journal(request: Request):
                 statuses=ITEM_STATUSES, sources=[s["name"] for s in news], cat_options=CAT_LABELS, tones=journal.TONE_LABELS)
 
 
-@app.get("/settings", response_class=HTMLResponse)
-def p_settings(request: Request):
-    return page(request, "settings.html", active="settings", cfg=config.load())
-
-
 ITEM_STATUSES = journal.STATUS_LABELS
 
 
@@ -144,6 +147,7 @@ def api_status():
     with db.session() as con:
         out = live.status_summary(con)
         out.update(queue_info(con))
+    out["model_download"] = llm_server.download_status()   # None, если модель не скачивается (всё на месте)
     return out
 
 
@@ -171,26 +175,26 @@ def api_journal_sources():
         return {"items": journal.sources_state(con), "mode": config.load()["mode"]}
 
 
-def _jflt(source, group, status, from_, to, relevant, category, tone, review, q):
+def _jflt(source, group, status, from_, to, relevant, category, tone, review, q, edited=0):
     return dict(source=source, group=group, status=status, dfrom=from_, dto=to, relevant=relevant, category=category, tone=tone,
-                review=review, q=q)
+                review=review, q=q, edited=edited)
 
 
 @app.get("/api/journal/items")
 def api_journal_items(source: str = "", group: str = "", status: str = "", from_: str = Query("", alias="from"), to: str = "",
-                      relevant: int = 0, category: str = "", tone: str = "", review: int = 0, q: str = "",
+                      relevant: int = 0, category: str = "", tone: str = "", review: int = 0, q: str = "", edited: int = 0,
                       sort: str = "date", order: str = "desc", page: int = 1):
     """Таблица «Материалы»: по строке на каждую спарсенную новость, с оценкой. Пагинация по 50."""
     with db.session() as con:
-        return journal.items(con, page=page, sort=sort, order=order, **_jflt(source, group, status, from_, to, relevant, category, tone, review, q))
+        return journal.items(con, page=page, sort=sort, order=order, **_jflt(source, group, status, from_, to, relevant, category, tone, review, q, edited))
 
 
 @app.get("/api/journal/items.csv")
 def api_journal_items_csv(source: str = "", group: str = "", status: str = "", from_: str = Query("", alias="from"), to: str = "",
-                          relevant: int = 0, category: str = "", tone: str = "", review: int = 0, q: str = "",
+                          relevant: int = 0, category: str = "", tone: str = "", review: int = 0, q: str = "", edited: int = 0,
                           sort: str = "date", order: str = "desc"):
     with db.session() as con:
-        body = journal.items_csv(con, sort=sort, order=order, **_jflt(source, group, status, from_, to, relevant, category, tone, review, q))
+        body = journal.items_csv(con, sort=sort, order=order, **_jflt(source, group, status, from_, to, relevant, category, tone, review, q, edited))
     return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="journal_items.csv"'})
 
 
@@ -222,7 +226,7 @@ def api_index(days: int = 30):
         prev = hist[-2]["value"] if len(hist) > 1 else cur["value"]
         mk = config.load()["index"]["event_marker_abs_impact"]
         markers = [dict(r) for r in con.execute(
-            "SELECT n.id, n.title, substr(n.published_at,1,10) AS day, s.impact FROM news n JOIN scores s ON s.news_id=n.id "
+            "SELECT n.id, n.title, substr(n.published_at,1,10) AS day, s.impact FROM v_news n JOIN v_assessment s ON s.news_id=n.id "
             "WHERE s.relevant=1 AND ABS(s.impact)>=? AND n.dup_of IS NULL AND n.published_at>=? AND n.published_at<=?",
             (mk, d0, today + "T99"))]
         why = _why(con, cur["ts"])
@@ -248,7 +252,7 @@ def api_index_categories(date: str | None = None):
             if r["kind"] == "indicator":
                 ind += r["value"]
                 continue
-            s_ = con.execute("SELECT main_category FROM scores WHERE news_id=?", (int(r["ref_id"]),)).fetchone()
+            s_ = con.execute("SELECT main_category FROM v_assessment WHERE news_id=?", (int(r["ref_id"]),)).fetchone()
             c = (s_["main_category"] if s_ and s_["main_category"] else "econ")
             acc[c]["value"] += r["value"]
             acc[c]["events"] += 1
@@ -288,7 +292,7 @@ def api_contributions(date: str | None = None):
         events = {}
         for r in rows:
             if r["kind"] == "news":
-                n = con.execute("SELECT n.published_at, s.impact FROM news n JOIN scores s ON s.news_id=n.id WHERE n.id=?", (int(r["ref_id"]),)).fetchone()
+                n = con.execute("SELECT n.published_at, s.impact FROM v_news n JOIN v_assessment s ON s.news_id=n.id WHERE n.id=?", (int(r["ref_id"]),)).fetchone()
                 if n:
                     r["impact"], r["published_at"] = n["impact"], n["published_at"]
     return {"ts": ts, "items": rows, "sum": sum(r["value"] for r in rows), "index": h["value"] if h else None}
@@ -309,6 +313,7 @@ def _event_dict(r) -> dict:
     d["departments_detail"] = deps.parse_detail(d.get("departments_detail"), d.get("departments") or "")
     d["departments"] = [x for x in (d.get("departments") or "").split(";") if x]
     d["details"] = json.loads(d["details"]) if d.get("details") else {}
+    d["edited_fields"] = json.loads(d["edited_fields"]) if d.get("edited_fields") else []
     return d
 
 
@@ -329,8 +334,8 @@ def api_events(request: Request, dept: str = "", cat: str = "", from_: str = Que
 def _query_events(dept="", cat="", dfrom="", dto="", review=0, since: str = "") -> list[dict]:
     """События без дублей, касающиеся компании, не позже «сегодня» (as_of), с разобранными подразделениями и деталями."""
     today = as_of()
-    q = ("SELECT n.id, n.title, n.source, n.url, n.published_at, n.src_count, n.lang, n.is_demo, s.* FROM news n "
-         "JOIN scores s ON s.news_id=n.id WHERE n.dup_of IS NULL AND s.relevant=1 AND n.published_at<=?")
+    q = ("SELECT n.id, n.title, n.source, n.url, n.published_at, n.src_count, n.lang, n.is_demo, s.* FROM v_news n "
+         "JOIN v_assessment s ON s.news_id=n.id WHERE n.dup_of IS NULL AND s.relevant=1 AND n.published_at<=?")
     args = [today + "T99"]
     if dept:   # фильтр по названию или id службы (по полю departments: названия через «;»)
         dep_id = deps.normalize(dept)
@@ -414,7 +419,7 @@ def api_departments_summary(days: int = 7):
     d0 = (datetime.fromisoformat(today) - timedelta(days=days)).date().isoformat()
     acc = {d["id"]: {"id": d["id"], "name": d["name"], "events": 0, "impact_sum": 0, "negative": 0} for d in deps.all_departments()}
     with db.session() as con:
-        for r in con.execute("SELECT s.impact, s.departments_detail, s.departments FROM news n JOIN scores s ON s.news_id=n.id "
+        for r in con.execute("SELECT s.impact, s.departments_detail, s.departments FROM v_news n JOIN v_assessment s ON s.news_id=n.id "
                              "WHERE n.dup_of IS NULL AND s.relevant=1 AND n.published_at>? AND n.published_at<=?", (d0, today + "T99")):
             for d in deps.parse_detail(r["departments_detail"], r["departments"]):
                 a = acc.get(d["id"])
@@ -430,13 +435,13 @@ def api_departments_summary(days: int = 7):
 def api_event(event_id: int, request: Request):
     with db.session() as con:
         r = con.execute("SELECT n.id, n.title, n.text, n.source, n.url, n.published_at, n.src_count, n.lang, n.is_demo, s.* "
-                        "FROM news n JOIN scores s ON s.news_id=n.id WHERE n.id=?", (event_id,)).fetchone()
+                        "FROM v_news n JOIN v_assessment s ON s.news_id=n.id WHERE n.id=?", (event_id,)).fetchone()
         if not r:
             raise HTTPException(404, "Событие не найдено")
         ev = _event_dict(r)
         # объединение подразделений по всем новостям события: порядок — по числу новостей, обоснование — из самой свежей
         dup_details = [deps.parse_detail(x["departments_detail"], x["departments"]) for x in con.execute(
-            "SELECT s.departments_detail, s.departments FROM news n JOIN scores s ON s.news_id=n.id WHERE n.dup_of=? AND s.relevant=1 "
+            "SELECT s.departments_detail, s.departments FROM v_news n JOIN v_assessment s ON s.news_id=n.id WHERE n.dup_of=? AND s.relevant=1 "
             "ORDER BY n.published_at DESC", (event_id,))]
         ev["departments_detail"] = deps.union_for_event([ev["departments_detail"]] + dup_details) if ev["relevant"] else []
         ev["examples"] = journal.prompt_examples(con, event_id, {x["id"]: x for x in app.state.scorer.ref.rows})
@@ -448,6 +453,103 @@ def api_event(event_id: int, request: Request):
         ev["duplicates"] = [dict(d) for d in con.execute(
             "SELECT source,url,title,published_at FROM news WHERE dup_of=? ORDER BY published_at", (event_id,))]
     return ev
+
+
+# ---------------- ручная правка оценки (слой поверх ответа модели; логика — app/assessment.py)
+@app.exception_handler(assessment.AssessmentError)
+async def _assessment_error(request: Request, e: assessment.AssessmentError):
+    return JSONResponse(status_code=e.status, content={"detail": e.message, "errors": e.errors})
+
+
+ARCHIVE_NOTE = "Архивная разметка команды, правится в data/reference.csv"
+
+
+def _edit_gate(request: Request, dataset: str = "") -> None:
+    """Архив правке не подлежит (403); править могут роли из roles.yaml → edit_roles. Логинов нет: это учёт, а не защита."""
+    if dataset == "archive":
+        raise assessment.AssessmentError(403, ARCHIVE_NOTE)
+    if not assessment.can_edit_role(roles.get_role(request)):
+        raise assessment.AssessmentError(403, "Исправлять оценку могут роли: " + ", ".join(roles.load_roles()["roles"][r]["name"] for r in assessment.edit_roles()))
+
+
+def _after_edit(con) -> None:
+    """После правки: сброс кэшей дашбордов и дайджест (индекс уже пересчитан в assessment)."""
+    dashboard.clear_cache()
+    try:
+        digest.write_files(con)
+    except OSError:
+        pass
+
+
+@app.get("/api/items/{item_id}/assessment")
+def api_assessment(item_id: int, request: Request, dataset: str = ""):
+    """Модельная, ручная и итоговая оценки, version, история и справочники для формы."""
+    if dataset == "archive":
+        raise assessment.AssessmentError(403, ARCHIVE_NOTE)
+    with db.session() as con:
+        out = assessment.get_assessment(con, item_id)
+        today = as_of()
+        out["index_now"] = index.compute(con, today[:10])["value"]
+    role = roles.get_role(request)
+    out.update(can_edit=assessment.can_edit_role(role), role=role, labels=assessment.LABELS, as_of=today,
+               departments_catalog=[{"id": d["id"], "name": d["name"]} for d in deps.all_departments()],
+               limits={"explanation": assessment.EXPLANATION_MAX, "title": assessment.TITLE_MAX, "reason_min": deps.REASON_MIN, "reason_max": deps.REASON_MAX,
+                       "max_departments": deps.max_departments()},
+               groups=assessment.GROUPS, langs=assessment.LANGS, cat_labels=CAT_LABELS, editable=not out["material"]["dup_of"])
+    return out
+
+
+def _fields(body: dict) -> dict:
+    return {k: v for k, v in body.items() if k not in ("editor", "reason", "version", "dataset")}
+
+
+@app.put("/api/items/{item_id}/assessment")
+def api_assessment_save(item_id: int, request: Request, body: dict = Body(...)):
+    """Сохранить правку: изменённые поля + reason + editor + version. Ответ — новая итоговая оценка и индекс до/после."""
+    _edit_gate(request, body.get("dataset", ""))
+    with live.WRITE_LOCK, db.session() as con:
+        out = assessment.save(con, item_id, _fields(body), body.get("editor", ""), body.get("reason", ""), body.get("version"), as_of())
+        _after_edit(con)
+    return out
+
+
+@app.post("/api/items/{item_id}/assessment/preview")
+def api_assessment_preview(item_id: int, request: Request, body: dict = Body(...)):
+    """Предпросмотр: индекс до и после правки (та же функция index.compute), в базу ничего не пишется."""
+    _edit_gate(request, body.get("dataset", ""))
+    with live.WRITE_LOCK, db.session() as con:
+        return assessment.preview(con, item_id, _fields(body), as_of())
+
+
+@app.delete("/api/items/{item_id}/assessment")
+def api_assessment_revert(item_id: int, request: Request, body: dict = Body(...)):
+    """Вернуть оценку модели (editor и reason — в теле): ручной слой удаляется, история остаётся."""
+    _edit_gate(request, body.get("dataset", ""))
+    with live.WRITE_LOCK, db.session() as con:
+        out = assessment.revert(con, item_id, body.get("editor", ""), body.get("reason", ""), body.get("version"), as_of())
+        _after_edit(con)
+    return out
+
+
+@app.post("/api/items/{item_id}/to-reference")
+def api_to_reference(item_id: int, request: Request, body: dict = Body(...)):
+    """Добавить новость с ручной оценкой в data/reference.csv (test.csv не трогается; совпадение с тестом — отказ)."""
+    _edit_gate(request, body.get("dataset", ""))
+    with live.WRITE_LOCK, db.session() as con:
+        return assessment.to_reference(con, item_id, body.get("editor", ""), getattr(app.state, "scorer", None))
+
+
+@app.get("/api/corrections.csv")
+def api_corrections_csv():
+    with db.session() as con:
+        body = assessment.corrections_csv(con)
+    return Response(body, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": 'attachment; filename="corrections.csv"'})
+
+
+@app.get("/api/corrections/stats")
+def api_corrections_stats():
+    with db.session() as con:
+        return assessment.stats(con)
 
 
 class ScoreIn(BaseModel):
@@ -470,6 +572,14 @@ def _score_one(item: dict) -> dict:
     out = flat(res)
     out.update(departments_detail=res["departments_detail"], examples=res["examples"], details=res["details"], title=item.get("title", ""), llm={k: v for k, v in res["llm"].items() if k != "raw"},
                model_label=journal.model_label({"llm_model": res["llm"].get("model"), "method": res["method"]}))
+    out["existing_id"] = None
+    try:   # новость уже есть в базе (тот же заголовок): на экране можно перейти к правке её оценки
+        with db.session() as con:
+            row = con.execute("SELECT n.id FROM v_news n JOIN v_assessment s ON s.news_id=n.id WHERE n.dup_of IS NULL AND lower(n.title)=lower(?) "
+                              "ORDER BY n.id DESC LIMIT 1", (item.get("title", "").strip(),)).fetchone()
+        out["existing_id"] = row["id"] if row else None
+    except sqlite3.Error:
+        pass
     return out
 
 

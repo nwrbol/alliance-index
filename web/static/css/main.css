@@ -36,10 +36,6 @@ hr { border: 0; border-top: 1px solid var(--color-border); margin: var(--space-5
 /* ---------- полосы состояния ---------- */
 .banner { background: var(--color-warning-soft); color: var(--color-text); text-align: center; padding: var(--space-2) var(--gutter); font-size: var(--font-size-small); }
 .warn-banner { background: var(--color-risk); color: var(--color-primary-contrast); }
-.statusbar { max-width: 1440px; margin: 0 auto; padding: var(--space-3) var(--gutter) 0; font-size: var(--font-size-caption); font-weight: 500; text-transform: uppercase; letter-spacing: .04em; color: var(--color-text-muted); text-align: right; }
-.statusbar:empty { display: none; }
-.statusbar b { color: var(--color-text); font-weight: 500; }
-.statusbar a { color: var(--color-accent); text-decoration: none; }
 
 /* ---------- раскладка ---------- */
 main { max-width: 1440px; margin: 0 auto; padding: var(--space-6) var(--gutter) var(--space-7); }
@@ -410,3 +406,32 @@ details summary { cursor: pointer; font-size: var(--font-size-caption); font-wei
 }
 .dash .table-wrap { overflow-x: auto; }
 @media (max-width: 767px) { .dash .jt { min-width: 720px; } }
+
+/* ---------- экран правки оценки (/item/{id}/edit) ---------- */
+.edit-form { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.field-row { display: grid; grid-template-columns: minmax(150px, 220px) 1fr minmax(140px, 240px); gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); background: var(--color-surface-alt); border-radius: var(--radius-small); border-left: 6px solid transparent; }
+.field-row.changed { border-left-color: var(--color-warning); background: var(--color-warning-soft); }
+.field-row .fname { font-weight: 600; }
+.edit-form input[type=text], .edit-form textarea, .edit-form select { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-xs); padding: var(--space-2) var(--space-3); font: inherit; }
+.dep-item { background: var(--color-surface) !important; }
+.field-row .model-val { font-size: var(--font-size-small); color: var(--color-text-muted); }
+.field-row .seg { display: inline-flex; gap: var(--space-2); flex-wrap: wrap; }
+.field-row .seg button { border: 1px solid var(--corp-control); background: transparent; color: var(--color-text); border-radius: var(--radius-pill); padding: 6px 16px; cursor: pointer; font: inherit; }
+.field-row .seg button.active { background: var(--corp-control); color: var(--color-primary-contrast); }
+.field-row input[type=range] { width: min(100%, 360px); }
+.field-row textarea, .field-row input[type=text] { width: 100%; }
+.cat-grid { display: grid; grid-template-columns: 150px minmax(120px, 280px) 2ch; gap: var(--space-2) var(--space-3); align-items: center; }
+.dep-list { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: var(--space-2); }
+.dep-item { display: grid; grid-template-columns: auto minmax(120px, 200px) 1fr auto; gap: var(--space-2); align-items: center; background: var(--color-surface-alt); border-radius: var(--radius-small); padding: var(--space-2) var(--space-3); }
+.dep-item.drag-over { outline: 2px dashed var(--color-warning); }
+.dep-item .handle { cursor: grab; color: var(--color-text-muted); user-select: none; }
+.dep-item input { min-width: 0; }
+.dep-item button { border: 0; background: transparent; cursor: pointer; font: inherit; color: var(--color-text-muted); }
+.edit-msg { border-radius: var(--radius-small); padding: var(--space-3) var(--space-4); }
+.edit-msg.err { background: var(--color-risk); color: var(--color-primary-contrast); }
+.edit-msg.warn { background: var(--color-warning-soft); }
+.edit-msg.ok { background: var(--color-surface-alt); border-left: 6px solid var(--color-opportunity); }
+.field-err { color: var(--color-risk); font-size: var(--font-size-small); }
+.index-preview { padding: var(--space-3) var(--space-4); background: var(--color-surface-alt); border-radius: var(--radius-small); }
+.edit-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; }
+@media (max-width: 800px) { .field-row { grid-template-columns: 1fr; } .dep-item { grid-template-columns: auto 1fr auto; } .dep-item input { grid-column: 1 / -1; } }

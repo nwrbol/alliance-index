@@ -300,7 +300,7 @@ def test_cookie_page_and_query_beats_cookie_on_pages(client):
 
 
 def test_switcher_on_all_pages_except_journal_and_journal_is_identical_for_any_role(client):
-    for path in ("/", "/feed", "/check", "/quality", "/settings", "/event/1"):
+    for path in ("/", "/feed", "/check", "/quality", "/event/1"):
         html = client.get(path + "?role=analyst").text
         assert 'class="tabs role-switch"' in html and html.count('name="role"') == 3, path
     pages = {r: client.get(f"/journal?role={r}").text for r in roles.role_ids()}

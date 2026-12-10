@@ -4,7 +4,7 @@
 import json
 from datetime import datetime, timedelta
 
-from . import config, dedup, prefilter
+from . import assessment, config, dedup, prefilter
 from .llm_core import emergency_flag, flat
 from .preprocess import clean_text, detect_lang, norm_url
 
@@ -17,6 +17,8 @@ def save_score(con, news_id: int, res: dict) -> None:
     """Записывает оценку, примеры из эталона и метаданные модели; новость получает статус scored."""
     f = flat(res)
     llm = res.get("llm") or {}
+    prev = con.execute("SELECT * FROM scores WHERE news_id=?", (news_id,)).fetchone()
+    old = assessment.snapshot(prev) if prev else None   # ручная правка лежит в другой таблице и переоценкой не затрагивается
     con.execute("DELETE FROM scores WHERE news_id=?", (news_id,))
     con.execute(
         "INSERT INTO scores(news_id,relevant,impact,tone,cat_econ,cat_polit,cat_social,cat_tech,cat_nature,main_category,"
@@ -31,6 +33,7 @@ def save_score(con, news_id: int, res: dict) -> None:
     con.executemany("INSERT INTO prompt_examples(news_id,ref_id,bm25_score,rank,source) VALUES(?,?,?,?,?)",
                     [(news_id, e["ref_id"], e["bm25"], e["rank"], e.get("source", "bm25")) for e in res.get("examples", [])])
     con.execute("UPDATE news SET score_status='scored', queue_error='' WHERE id=?", (news_id,))
+    assessment.on_model_rescore(con, news_id, old, con.execute("SELECT * FROM scores WHERE news_id=?", (news_id,)).fetchone())
 
 
 def noise_result(reason: str) -> dict:

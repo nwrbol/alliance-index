@@ -2,8 +2,10 @@
 Сайт работает и без него: если сервер не поднялся, новости ждут в очереди (см. scoring_queue.py)."""
 import atexit
 import os
+import json
 import platform
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -26,15 +28,34 @@ def model_path() -> Path:
 
 
 def platform_key() -> str:
-    """windows-cpu, linux-vulkan… — ключ в llm_core.llama_cpp_assets."""
-    system = "windows" if os.name == "nt" else "linux"
-    if platform.machine().lower() in ("arm64", "aarch64"):
+    """windows-cpu, linux-vulkan, macos-arm64… — ключ в llm_core.llama_cpp_assets."""
+    arm = platform.machine().lower() in ("arm64", "aarch64")
+    if sys.platform == "darwin":
+        return "macos-arm64" if arm else "macos-x64"
+    if arm:
         raise RuntimeError("Готовые сборки в config.yaml описаны для x86-64; для ARM скачайте llama-server вручную в llm/bin/")
-    return f"{system}-{cfg()['llama_variant']}"
+    return f"{'windows' if os.name == 'nt' else 'linux'}-{cfg()['llama_variant']}"
 
 
 def installed() -> bool:
     return server_path().exists() and model_path().exists()
+
+
+def progress_path() -> Path:
+    return config.ROOT / "llm" / "download.json"
+
+
+def download_status() -> dict | None:
+    """Состояние скачивания модели для шапки сайта: {state: downloading|verifying|error, stage, label, done, total, percent}.
+    None — ничего не скачивается (всё на месте или скачивание не запускалось). Запись старше 2 минут считается оборванной."""
+    try:
+        d = json.loads(progress_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if d.get("state") == "done":
+        return None
+    d["stale"] = time.time() - d.get("updated", 0) > 120
+    return d
 
 
 def health_url() -> str:

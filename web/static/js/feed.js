@@ -29,6 +29,16 @@ function catBarsRole(ev) {   // для аналитика: экономика и
   }).join("") + "</div>";
 }
 
+// Блок «Исправление оценки»: метка, кто/когда/зачем, предупреждение «модель обновилась», кнопка для Руководства и Аналитика
+function editBlock(ev) {
+  const parts = [];
+  if (ev.assessment_source && ev.assessment_source !== "model")
+    parts.push(`<p class="small">${editedChip(ev)} ${esc(ev.edited_by || "")}, ${esc(fmtDay(ev.edited_at))}${ev.edit_reason ? " — " + esc(ev.edit_reason) : ""}</p>`);
+  if (ev.model_changed) parts.push(`<p class="small"><span class="chip review">модель обновилась</span> Модель изменила оценку после ручной правки: <a href="/item/${ev.id}/edit">сравнить</a>.</p>`);
+  if (canEdit()) parts.push(`<p><a class="btn ghost" href="/item/${ev.id}/edit">Исправить оценку</a></p>`);
+  return parts.join("");
+}
+
 // Блоки карточки события: каждый — отдельная функция, роль только выбирает порядок и что вынести в «Подробнее»
 function blocks(ev) {
   const reasons = (ev.details && ev.details.review_reasons) || [];
@@ -46,6 +56,7 @@ function blocks(ev) {
     method: `<div class="small muted">${esc(ev.model_label || "")}${ev.llm_build ? ` · llama.cpp ${esc(ev.llm_build)}` : ""}${ev.llm_latency_ms ? ` · ${(ev.llm_latency_ms / 1000).toFixed(0)} с на оценку` : ""} · уверенность: ${esc(ev.confidence || "")}${llmSt ? ` · статус события: ${esc(llmSt)}` : ""} · источников: ${ev.src_count}</div>
       ${reasons.length ? `<p class="small"><span class="chip review">проверить</span> ${esc(reasons.join("; "))}</p>` : ""}`,
     examples: `<h3>Примеры из эталона, которые видела модель</h3>${examplesTable(ev.examples)}`,
+    edit: editBlock(ev),
     source: ev.url ? `<p><b>Первоисточник:</b> <a href="${esc(ev.url)}" target="_blank" rel="noopener">${esc(ev.source)} ↗</a></p>` : "",
     dups: (ev.duplicates || []).length ? `<p class="small"><b>Об этом же написали (${ev.duplicates.length}):</b></p><ul class="small">${ev.duplicates.map(d => `<li><a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.source)}</a> — ${esc(d.title)} <span class="muted">${esc((d.published_at || "").slice(0, 10))}</span></li>`).join("")}</ul>` : "",
   };
@@ -53,9 +64,9 @@ function blocks(ev) {
 
 // Что видно сразу и что в раскрытии «Подробнее» (по таблице задания, раздел 5); на странице события показывается всё, порядок тот же
 const ROLE_LAYOUT = {
-  management: { first: ["impact", "explanation", "mainDept", "attention"], more: ["cats", "depts", "method", "source", "dups", "examples"] },
-  analyst:    { first: ["impact", "catsRole", "explanation"], more: ["depts", "method", "source", "dups", "examples"] },
-  worker:     { first: ["status", "explanation", "when"], more: ["impact", "cats", "depts", "method", "dups", "examples"] },
+  management: { first: ["impact", "explanation", "mainDept", "attention"], more: ["cats", "depts", "method", "source", "edit", "dups", "examples"] },
+  analyst:    { first: ["impact", "catsRole", "explanation"], more: ["depts", "method", "source", "edit", "dups", "examples"] },
+  worker:     { first: ["status", "explanation", "when"], more: ["impact", "cats", "depts", "method", "edit", "dups", "examples"] },
 };
 function layout() { return ROLE_LAYOUT[APP.role] || ROLE_LAYOUT.management; }
 
@@ -71,15 +82,15 @@ function fullEventHtml(ev) {
 }
 
 function cardHead(e) {
-  const meta = `<div class="muted small">${esc(fmtWhen(e.published_at))} · ${esc(e.source)}${e.is_demo ? ' · <span class="chip demo">демо</span>' : ""} · <a href="/event/${e.id}">карточка</a> · ${sourceLink(e)}${e.priority != null && APP.role !== "worker" ? ` · <span title="Приоритет в ленте для роли «${esc(APP.role)}»: порядок показа, не оценка">приоритет ${Number(e.priority).toFixed(1)}</span>` : ""}</div>`;
+  const meta = `<div class="muted small">${esc(fmtWhen(e.published_at))} · ${esc(e.source)}${e.is_demo ? ' · <span class="chip demo">демо</span>' : ""} · <a href="/event/${e.id}">карточка</a> · ${sourceLink(e)}</div>`;
   if (APP.role === "worker") {
-    return `<div class="head">${statusChip(e)}<span class="title">${esc(e.title)}</span></div>
+    return `<div class="head">${statusChip(e)}<span class="title">${esc(e.title)}</span>${editedChip(e)}</div>
       <p class="worker-expl">${esc(e.explanation)}</p>${meta}`;
   }
   if (APP.role === "analyst") {
-    return `<div class="head"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span>${reviewChip(e)}</div>${meta}${catBarsRole(e)}<p class="small">${esc(e.explanation)}</p>`;
+    return `<div class="head"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span>${reviewChip(e)}${editedChip(e)}</div>${meta}${catBarsRole(e)}<p class="small">${esc(e.explanation)}</p>`;
   }
-  return `<div class="head"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span>${attentionChip(e)}${reviewChip(e)}</div>
+  return `<div class="head"><span class="impact ${signClass(e.impact)}">${signed(e.impact)}</span><span class="title">${esc(e.title)}</span>${attentionChip(e)}${reviewChip(e)}${editedChip(e)}</div>
     <p class="small">${esc(e.explanation)}</p><div class="tags">${mainDept(e)}</div>${meta}`;
 }
 
@@ -120,7 +131,7 @@ async function loadFeed() {
   q.set("role", APP.role);
   const r = await api("/api/events?" + q.toString());
   const hidden = r.hidden_by_role ? ` · фильтр роли «${esc(APP.role === "worker" ? "Вахта" : APP.role === "analyst" ? "Аналитик" : "Руководство")}» скрыл ${r.hidden_by_role} (галочка «показать все» снимает)` : "";
-  document.getElementById("count").innerHTML = `Показано ${r.items.length} из ${r.total}${hidden}`;
+  document.getElementById("count").innerHTML = APP.mode === "demo" ? "" : `Показано ${r.items.length} из ${r.total}${hidden}`;   // в демо-режиме строку не показываем
   const list = document.getElementById("list");
   list.innerHTML = pendingHtml(r.pending) + (r.items.length ? r.items.map(cardHtml).join("") : '<p class="muted">По фильтрам событий нет.</p>');
   wireCards(list);
@@ -131,7 +142,7 @@ async function renderEventPage() {
   try {
     const ev = await api("/api/events/" + box.dataset.id + "?role=" + encodeURIComponent(APP.role));
     box.innerHTML = `<div class="card"><h1>${esc(ev.title)}</h1>
-      <p class="muted small">${esc(fmtWhen(ev.published_at))} · ${esc(ev.source)} ${reviewChip(ev)}${ev.priority != null ? ` · приоритет для роли ${Number(ev.priority).toFixed(1)}` : ""}</p>
+      <p class="muted small">${esc(fmtWhen(ev.published_at))} · ${esc(ev.source)} ${reviewChip(ev)}${editedChip(ev)}</p>
       ${fullEventHtml(ev)}
       <details><summary>Текст новости</summary><p style="white-space:pre-wrap">${esc(ev.text)}</p></details></div>`;
   } catch (e) { box.innerHTML = `<p class="error">${esc(e.message)}</p>`; }

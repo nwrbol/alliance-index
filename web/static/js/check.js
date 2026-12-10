@@ -10,7 +10,8 @@ function resultHtml(r) {
     <p><span class="score ${signClass(r.impact)}" style="font-size:3rem">${signed(r.impact)}</span></p>
     ${catBars(r)}${deptBlock(r.departments_detail)}<p>${esc(r.explanation)}</p>
     ${reasons.length ? `<p class="small"><span class="chip review">проверить</span> ${esc(reasons.join("; "))}</p>` : ""}
-    <h3>Примеры из эталона, которые видела модель</h3>${examplesTable(r.examples)}`;
+    <h3>Примеры из эталона, которые видела модель</h3>${examplesTable(r.examples)}
+    ${r.existing_id && canEdit() ? `<p>Эта новость уже есть в базе: <a class="btn ghost" href="/item/${r.existing_id}/edit">Исправить оценку в базе</a></p>` : ""}`;
 }
 
 // Опрос задачи до результата; onProgress получает {done,total}

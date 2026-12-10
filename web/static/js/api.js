@@ -48,31 +48,34 @@ function deptBlock(list) {
 }
 function reviewChip(ev) { return ev.needs_review ? '<span class="chip review" title="Низкая уверенность: стоит проверить вручную">проверить</span>' : ""; }
 
-// Верхняя строка: режим, последний сбор, сколько источников работает; баннер «нет связи».
+// Баннеры «нет связи» и состояния очереди оценки.
 function fmtTime(t) { return t ? String(t).replace("T", " ").slice(0, 16) : "—"; }
+let fastPoll = null;
 async function loadStatus() {
   try {
     const s = await api("/api/status");
-    const bar = document.getElementById("statusbar");
-    if (bar) {
-      bar.innerHTML = s.mode === "live"
-        ? `Режим: <b>живой</b> · последний сбор: ${esc(fmtTime(s.last_collect || s.last_success))} · источников работает: ${s.sources_working} из ${s.sources_enabled} · <a href="/journal">журнал сбора</a>`
-        : `Режим: <b>демо</b> · живой сбор выключен · <a href="/journal">журнал</a>`;
-    }
     const b = document.getElementById("offline-banner");
     if (b) {
       b.hidden = !s.offline;
       if (s.offline) b.textContent = `Нет связи с источниками, показаны последние сохранённые данные от ${fmtTime(s.last_success)}.`;
     }
-    // очередь оценки: модель недоступна / новости ждут оценки (неоценённые в индекс не входят)
+    // очередь оценки: модель недоступна / ошибки модели
     const q = document.getElementById("queue-banner");
     if (q) {
       const parts = [];
-      if (s.model_available === false) parts.push(`Модель оценки недоступна, новые новости ждут в очереди.`);
-      if (s.queued > 0) parts.push(`${s.queued} ${plural(s.queued, ["новость ждёт", "новости ждут", "новостей ждут"])} оценки${s.queued_critical ? ` (критичных: ${s.queued_critical})` : ""} — до оценки в индекс не входят.`);
+      const dl = s.model_download;
+      if (dl && dl.state !== "error" && !dl.stale) {
+        const gb = v => (v / 1e9).toFixed(1);
+        parts.push(dl.state === "verifying" ? `Проверяю загруженную модель (${dl.label || ""})…`
+          : `${dl.stage === "server" ? "Загружается сервер модели" : "Модель загружается"}: ${Math.round(dl.percent || 0)}%${dl.total ? ` (${gb(dl.done)} из ${gb(dl.total)} ГБ)` : ""}. Пока сайт работает в демо-режиме.`);
+      } else if (dl && (dl.state === "error" || dl.stale)) {
+        parts.push(`Загрузка модели прервана${dl.error ? ": " + dl.error : ""}. Запустите python run.py ещё раз — загрузка продолжится.`);
+      } else if (s.model_available === false) parts.push(`Модель оценки недоступна, новые новости ждут в очереди.`);
       if (s.model_errors > 0) parts.push(`Ошибок модели: ${s.model_errors} (см. журнал).`);
       q.hidden = !parts.length;
       q.textContent = parts.join(" ");
+      clearTimeout(fastPoll);   // пока модель качается — обновляем проценты каждые 3 секунды
+      if (dl && !dl.stale && dl.state !== "error") fastPoll = setTimeout(loadStatus, 3000);
     }
   } catch (e) { /* строка состояния необязательна */ }
 }
@@ -81,4 +84,24 @@ document.addEventListener("DOMContentLoaded", () => { loadStatus(); setInterval(
 // Ссылка на первоисточник новости (открывается в новой вкладке)
 function sourceLink(e) {
   return e && e.url && /^https?:/.test(e.url) ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">первоисточник ↗</a>` : "";
+}
+
+// ---- ручная правка оценки: кто может править, метка «Исправлено вручную», ссылка на экран правки
+function currentRole() {
+  if (APP.role) return APP.role;                               // страницы по ролям: роль известна серверу; журнал от роли не зависит — берём cookie
+  const m = document.cookie.match(/(?:^|; )role=([^;]*)/);
+  return m ? decodeURIComponent(m[1]) : APP.defaultRole;
+}
+function canEdit() { return (APP.editRoles || []).indexOf(currentRole()) >= 0; }
+function editedChip(e) {
+  if (!e || !e.assessment_source || e.assessment_source === "model") return "";
+  const when = e.edited_at ? fmtDay(e.edited_at) : "";
+  const tip = `Исправлено вручную: ${e.edited_by || "—"}${when ? ", " + when : ""}${(e.edited_fields || []).length ? ". Поля: " + e.edited_fields.join(", ") : ""}${e.model_changed ? ". Модель изменила оценку после ручной правки" : ""}`;
+  return ` <span class="chip review edited" title="${esc(tip)}">✎ исправлено${e.model_changed ? " · модель обновилась" : ""}</span>`;
+}
+function fmtDay(t) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : (t || ""); }
+function editLink(e, label) {
+  if (!canEdit() || !e) return "";
+  const url = e.edit_url || (e.id && e.edit_url !== "" ? `/item/${e.id}/edit` : "");
+  return url ? `<a class="btn ghost small" href="${esc(url)}">${label || "Исправить оценку"}</a>` : "";
 }

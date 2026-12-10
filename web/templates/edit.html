@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Исправить оценку{% endblock %}
+{% block content %}
+<a class="back" href="/event/{{ item_id }}">← К карточке события</a>
+<div id="edit" data-id="{{ item_id }}"><p class="muted">Загрузка…</p></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/edit.js?v={{ static_v }}"></script>{% endblock %}

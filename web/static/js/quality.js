@@ -34,6 +34,22 @@
         return `<tr><td>${esc(v.name)}</td><td>${v.true}</td><td>${f(b, "precision")} / ${f(b, "recall")} / ${f(b, "f1")}</td><td>${f(v, "precision")} / ${f(v, "recall")} / ${f(v, "f1")}</td><td>${f(o, "f1")}</td></tr>`;
       }).join("")}</table>
       <p class="small muted">Правила-связки добавили службу в ${pct(dd.rule_added_share)} новостей; повторный запрос из-за пустого списка — в ${pct(dd.retried_share)}. «Было» — предыдущая версия подсказки (список названий без обоснований).</p></section>` : "";
+  // Ручные правки: где модель ошибается (по исправлениям, которые сделали Руководство и Аналитик)
+  let manual = "";
+  try {
+    const c = await api("/api/corrections/stats");
+    manual = `<section class="card" style="margin-top:var(--space-4)"><h2>Ручные правки <a class="small" href="/api/corrections.csv">выгрузить правки CSV</a></h2>
+      ${c.edited ? `<div class="grid even"><div><table>
+        <tr><td>Исправлено новостей</td><td><b>${c.edited}</b> из ${c.total} (${pct(c.share)})</td></tr>
+        <tr><td>Влияние изменено у</td><td>${c.impact_changed}</td></tr>
+        <tr><td>Средняя разница влияния «человек − модель»</td><td>${f2(c.mean_impact_diff)} (по модулю ${f2(c.mean_abs_impact_diff)})</td></tr>
+        <tr><td>Добавлено в эталон</td><td>${c.to_reference}</td></tr></table>
+        <h3>Какие поля правят чаще всего</h3><table>${c.fields.map(x => `<tr><td>${esc(x.label)}</td><td>${x.count}</td></tr>`).join("")}</table></div>
+        <div><h3>Службы, которые чаще добавляют</h3><table>${c.departments_added.map(x => `<tr><td>${esc(x.name)}</td><td>${x.count}</td></tr>`).join("") || '<tr><td class="muted">Не добавляли</td></tr>'}</table>
+        <h3>Службы, которые чаще убирают</h3><table>${c.departments_removed.map(x => `<tr><td>${esc(x.name)}</td><td>${x.count}</td></tr>`).join("") || '<tr><td class="muted">Не убирали</td></tr>'}</table></div></div>`
+      : '<p class="muted">Ручных правок пока нет. Исправить оценку можно в карточке события, журнале или таблице дашборда.</p>'}
+      <p class="small muted">Это показывает, где модель ошибается. Правки хранятся отдельным слоем, ответ модели не меняется.</p></section>`;
+  } catch (e) { /* блок необязателен */ }
   box.innerHTML = warn + `
     <div class="grid tiles">
       <div class="card tile"><div class="label">Recall крупных событий (|влияние| ≥ ${m.big_event_abs_impact})</div><div class="value">${pct(t.recall_big)}</div><div class="small muted">главная метрика</div></div>
@@ -55,5 +71,5 @@
         <tr><td>Подразделения: precision</td><td>${pct(t.dept_precision)}</td></tr><tr><td>Подразделения: recall</td><td>${pct(t.dept_recall)}</td></tr></table></section>
     </div>
     <section class="card" style="margin-top:var(--space-4)"><h2>Примеры ошибок</h2>
-      <table><tr><th>Новость</th><th>Эталон</th><th>Система</th><th>Тип</th></tr>${errs || '<tr><td colspan="4" class="muted">Ошибок нет</td></tr>'}</table></section>`;
+      <table><tr><th>Новость</th><th>Эталон</th><th>Система</th><th>Тип</th></tr>${errs || '<tr><td colspan="4" class="muted">Ошибок нет</td></tr>'}</table></section>` + manual;
 })().catch(e => { document.getElementById("quality").innerHTML = `<p class="error">${esc(e.message)}</p>`; });

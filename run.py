@@ -173,7 +173,8 @@ def ensure_llm():
     if llm_server.installed():
         say("локальная модель найдена: " + llm_server.model_path().name)
         return True
-    say("локальной модели нет — скачиваю llama-server (~25 МБ) и Qwen3.5 (~3 ГБ для 4B Q4_K_M), нужен интернет, это один раз…")
+    say("локальной модели нет — скачиваю llama-server (~25 МБ) и Qwen3.5 (~3 ГБ для 4B Q4_K_M), нужен интернет, это один раз. "
+        "Сайт уже работает в демо-режиме; ход загрузки виден в шапке сайта…")
     rc = subprocess.call([sys.executable, str(ROOT / "scripts" / "setup_llm.py"), "--no-test"], env=dict(os.environ, PYTHONUTF8="1"))
     if rc != 0 or not llm_server.installed():
         say("ПРЕДУПРЕЖДЕНИЕ: модель не установлена (код %s). Сайт запустится, но новости будут ждать в очереди. "
@@ -227,10 +228,20 @@ def serve():
              "закройте её или запустите на другом порту:  python run.py --port %d" % (port + 1))
 
     llm_ok = False
-    if ensure_llm():
+    if llm_server.installed():
+        say("локальная модель найдена: " + llm_server.model_path().name)
         say("запускаю сервер модели (llama.cpp %s)…" % cfg["llm_core"]["llama_cpp_build"])
         llm_ok = llm_server.start()
         say("сервер модели готов" if llm_ok else "сервер модели не поднялся (журнал: llm/llama-server.log) — сайт запустится, новости будут ждать в очереди")
+    else:
+        # первый запуск: модель качается в фоне, сайт открывается сразу (демо работает на готовых ответах data/llm_cache_demo.jsonl),
+        # а когда загрузка закончится, сервер модели поднимается сам и очередь начинает оценивать новости
+        def install_in_background():
+            if ensure_llm():
+                say("запускаю сервер модели (llama.cpp %s)…" % cfg["llm_core"]["llama_cpp_build"])
+                ok = llm_server.start()
+                say("сервер модели готов: новости из очереди оцениваются" if ok else "сервер модели не поднялся (журнал: llm/llama-server.log)")
+        threading.Thread(target=install_in_background, daemon=True, name="llm-install").start()
 
     db.init()
     print("[1/4] База данных готова:", config.path("db"), flush=True)
@@ -238,7 +249,8 @@ def serve():
     ref = load_reference()
     print(f"[2/4] Эталон: {len(ref.rows)} новостей (подбор примеров BM25, без нейросети)", flush=True)
     mname = cfg["llm_core"]["model_name"]
-    print(f"[3/4] Режим: {cfg['mode']}; модель оценки {mname}: " + ("работает" if llm_ok else "недоступна, новости ждут в очереди"), flush=True)
+    print(f"[3/4] Режим: {cfg['mode']}; модель оценки {mname}: " + ("работает" if llm_ok else
+          "загружается в фоне, пока работает демо" if not llm_server.installed() else "недоступна, новости ждут в очереди"), flush=True)
     print("[4/4] Запускаю сайт: http://localhost:%d  (остановка: Ctrl+C)" % port, flush=True)
     if not a.no_browser:
         open_browser_later(port)

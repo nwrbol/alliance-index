@@ -2,7 +2,8 @@
 // здесь только состояние срезов (в адресе), отрисовка и обработка кликов. Цвета берутся из токенов фирменного стиля (CSS-переменные).
 const ROLE = APP.role, ANALYST = ROLE === "analyst";
 const DOM = id => document.getElementById(id);
-const LIST_KEYS = ["cat", "dept", "tone", "source", "lang", "impact"];
+const LIST_KEYS = ["cat", "dept", "tone", "source", "lang", "impact", "asrc"];
+const ASRC = [{ id: "model", label: "Модель" }, { id: "manual", label: "Вручную" }];   // источник оценки (срез Аналитика)
 let S = null, DATA = null, TABLE = { sort: "", order: "desc", page: 1 };
 const charts = {};
 let reqSeq = 0;
@@ -101,6 +102,7 @@ function renderFilters(d) {
     chipRow("f-tone", o.tone, "tone", x => x.label);
     checkList("f-source-list", "f-source-summary", o.source, "source", "Все источники", x => `${x.id} (${x.count})`);
     chipRow("f-lang", o.lang, "lang", x => x.label);
+    chipRow("f-asrc", ASRC, "asrc", x => x.label);
     DOM("f-irrelevant").checked = S.irrelevant;
   }
   DOM("f-critical").checked = S.critical;
@@ -124,6 +126,7 @@ function renderChips(d) {
   S.source.forEach(c => addChip(parts, c, () => toggle("source", c)));
   S.lang.forEach(c => addChip(parts, nameOf(o.lang, c), () => toggle("lang", c)));
   S.impact.forEach(c => addChip(parts, "Влияние " + signed(+c), () => toggle("impact", c)));
+  S.asrc.forEach(c => addChip(parts, "Оценка: " + nameOf(ASRC, c), () => toggle("asrc", c)));
   if (S.critical) addChip(parts, "Только критические", () => { S.critical = false; commit(); });
   if (S.irrelevant) addChip(parts, "С нерелевантными", () => { S.irrelevant = false; commit(); });
   if (S.from || S.to) addChip(parts, `Период ${fmtDate(f.from)} — ${fmtDate(f.to)}`, () => { S.from = S.to = ""; commit(); });
@@ -131,7 +134,7 @@ function renderChips(d) {
   box.innerHTML = parts.join("") + (parts.length ? '<button type="button" class="btn ghost dreset" id="reset-all">Сбросить всё</button>' : "");
   box.querySelectorAll(".dchip").forEach((b, i) => b.addEventListener("click", chipHandlers[i]));
   const r = DOM("reset-all");
-  if (r) r.addEventListener("click", () => { S = { ...S, from: "", to: "", cat: [], dept: [], tone: [], source: [], lang: [], impact: [], critical: false, irrelevant: false }; TABLE.page = 1; commit(); });
+  if (r) r.addEventListener("click", () => { S = { ...S, from: "", to: "", cat: [], dept: [], tone: [], source: [], lang: [], impact: [], asrc: [], critical: false, irrelevant: false }; TABLE.page = 1; commit(); });
 }
 
 // ---------------------------------------------------------------- плитки
@@ -330,10 +333,11 @@ const toneCell = r => `<span class="${r.tone === "positive" ? "pos" : r.tone ===
 const impactBadge = r => `<span class="impact ${severity(r.impact)}">${signed(r.impact)}</span>`;
 function rowHtml(r) {
   const title = r.event_url ? `<a href="${esc(r.event_url)}">${esc(r.title)}</a>` : link(r.url, r.title);
-  return `<tr><td>${esc(fmtDate(r.date))}</td><td>${title}${r.critical ? ' <span class="chip critical">критическое</span>' : ""}${r.relevant ? "" : ' <span class="muted small">(не касается)</span>'}</td>
+  return `<tr><td>${esc(fmtDate(r.date))}</td><td>${title}${r.critical ? ' <span class="chip critical">критическое</span>' : ""}${editedChip(r)}${r.relevant ? "" : ' <span class="muted small">(не касается)</span>'}</td>
     <td>${r.url ? link(r.url, r.source) + ' <span class="muted">↗</span>' : esc(r.source)}</td><td>${toneCell(r)}</td><td>${impactBadge(r)}</td>
     <td>${r.main_category_label ? `${esc(r.main_category_label)} · <b>${r.main_category_score}</b>` : '<span class="muted">—</span>'}</td>
-    <td>${r.dept_main ? `<span class="tag">${esc(r.dept_main)}</span>${r.dept_more ? ` <span class="muted small">ещё ${r.dept_more}</span>` : ""}` : '<span class="muted">—</span>'}</td></tr>`;
+    <td>${r.dept_main ? `<span class="tag">${esc(r.dept_main)}</span>${r.dept_more ? ` <span class="muted small">ещё ${r.dept_more}</span>` : ""}` : '<span class="muted">—</span>'}</td>
+    <td>${DATA && DATA.dataset === "archive" ? '<span class="muted small" title="Архивная разметка команды, правится в data/reference.csv">разметка команды</span>' : editLink(r)}</td></tr>`;
 }
 function sortHead(key, label) {
   const on = TABLE.sort === key;
@@ -350,8 +354,8 @@ async function loadTable(my) {
   DOM("table-count").textContent = ANALYST ? `Найдено новостей: ${r.total}${r.total > r.page_size ? ` · страница ${r.page} из ${r.pages}` : ""}` : (r.total ? `Топ-${Math.min(10, r.total)} из ${r.total} по силе влияния` : "");
   if (!r.items.length) { box.innerHTML = ""; if (DOM("pager")) DOM("pager").innerHTML = ""; return; }
   const head = ANALYST
-    ? `<tr>${sortHead("date", "Дата")}${sortHead("title", "Заголовок")}${sortHead("source", "Источник")}${sortHead("tone", "Тон")}${sortHead("impact", "Влияние")}${sortHead("category", "Категория")}${sortHead("dept", "Служба")}</tr>`
-    : "<tr><th>Дата</th><th>Заголовок</th><th>Источник</th><th>Тон</th><th>Влияние</th><th>Категория</th><th>Служба</th></tr>";
+    ? `<tr>${sortHead("date", "Дата")}${sortHead("title", "Заголовок")}${sortHead("source", "Источник")}${sortHead("tone", "Тон")}${sortHead("impact", "Влияние")}${sortHead("category", "Категория")}${sortHead("dept", "Служба")}<th></th></tr>`
+    : "<tr><th>Дата</th><th>Заголовок</th><th>Источник</th><th>Тон</th><th>Влияние</th><th>Категория</th><th>Служба</th><th></th></tr>";
   box.innerHTML = `<table class="jt">${head}${r.items.map(rowHtml).join("")}</table>`;
   box.querySelectorAll("th.sortable").forEach(th => th.addEventListener("click", () => {
     const k = th.dataset.sort;

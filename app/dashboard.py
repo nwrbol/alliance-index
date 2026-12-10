@@ -23,7 +23,7 @@ CAT_LABELS = {"econ": "Экономический", "polit": "Политичес
 TONES = ["positive", "neutral", "negative"]
 LANGS = {"ru": "русский", "ky": "кыргызский", "en": "английский"}
 DATASETS = {"live": "Оценки модели", "archive": "Разметка команды, исторические данные"}
-ARCHIVE_VERSION = "1"
+ARCHIVE_VERSION = "2"   # 2: в схему добавлены представления v_assessment / v_news
 csv.field_size_limit(10**9)
 
 
@@ -144,13 +144,19 @@ def _item(r: sqlite3.Row) -> dict:
             "cat_econ": cats["econ"], "cat_polit": cats["polit"], "cat_social": cats["social"], "cat_tech": cats["tech"], "cat_nature": cats["nature"],
             "main_category": d["main_category"] or "", "departments_detail": detail, "dept_ids": [x["id"] for x in detail], "details": det,
             "explanation": d["explanation"] or "", "confidence": d["confidence"] or "", "needs_review": d["needs_review"], "method": d["method"] or "",
-            "src_count": d.get("src_count") or 1, "is_demo": d.get("is_demo") or 0}
+            "src_count": d.get("src_count") or 1, "is_demo": d.get("is_demo") or 0,
+            "critical_override": d.get("critical_override"), "assessment_source": d.get("assessment_source") or "model",
+            "edited_by": d.get("edited_by"), "edited_at": d.get("edited_at"), "edited_fields": json.loads(d["edited_fields"]) if d.get("edited_fields") else [],
+            "model_changed": bool(d.get("model_changed")),
+            "model": {"relevant": d.get("model_relevant"), "tone": d.get("model_tone"), "impact": d.get("model_impact"),
+                      "cats": {c: d.get("model_cat_" + c) for c in CATS}, "departments": d.get("model_departments") or "",
+                      "explanation": d.get("model_explanation") or ""}}
     item["critical"] = bool(d["relevant"]) and roles.is_critical(item)
     return item
 
 
 def _load(con) -> list[dict]:
-    q = ("SELECT n.id, n.title, n.source, n.url, n.published_at, n.lang, n.is_demo, n.src_count, s.* FROM news n JOIN scores s ON s.news_id=n.id "
+    q = ("SELECT n.id, n.title, n.source, n.url, n.published_at, n.lang, n.is_demo, n.src_count, s.* FROM v_news n JOIN v_assessment s ON s.news_id=n.id "
          "WHERE n.dup_of IS NULL")
     return [_item(r) for r in con.execute(q)]
 
@@ -211,6 +217,7 @@ class Filters:
     critical: bool = False
     impact: list = field(default_factory=list)
     irrelevant: bool = False
+    asrc: str = ""             # источник оценки: model — только модель, manual — исправленные вручную (в том числе частично)
     heat: str = "neg"          # значение тепловой карты: neg — сумма негативного влияния, count — число новостей
 
     def key(self) -> str:
@@ -249,6 +256,7 @@ def parse_filters(params, sources_known=None) -> Filters:
     f.impact = [int(x) for x in _list(g("impact")) if x.lstrip("-").isdigit() and -5 <= int(x) <= 5]
     f.irrelevant = str(g("irrelevant") or "") in ("1", "true", "on")
     f.heat = "count" if g("heat") == "count" else "neg"
+    f.asrc = g("asrc") if g("asrc") in ("model", "manual") else ""
     return f
 
 
@@ -268,6 +276,8 @@ def match(it: dict, f: Filters) -> bool:
     if f.critical and not it["critical"]:
         return False
     if f.impact and it["impact"] not in f.impact:
+        return False
+    if f.asrc and (it["assessment_source"] == "model") != (f.asrc == "model"):
         return False
     return True
 
@@ -506,7 +516,7 @@ def payload(params, today: str) -> dict:
         "datasets": [{"id": "live", "title": "Живой сбор", "label": DATASETS["live"]},
                      {"id": "archive", "title": "Архив " + ((lambda r: r[0][:4] + "–" + r[1][:4])(rows_range(rows_of("archive"))) if rows_of("archive") else "2018–2024"), "label": DATASETS["archive"]}],
         "filters": {"from": lo, "to": hi, "cat": f.cat, "dept": f.dept, "tone": f.tone, "source": f.source, "lang": f.lang, "critical": f.critical,
-                    "impact": f.impact, "irrelevant": f.irrelevant, "heat": f.heat},
+                    "impact": f.impact, "irrelevant": f.irrelevant, "heat": f.heat, "asrc": [f.asrc] if f.asrc else []},
         "range": {"min": dmin, "max": dmax if f.dataset == "archive" else max(dmax, today) if dmax else today},
         "step": step, "total": rel_n, "hint": hint, "live_since": live_since,
         "kpi": kpis(rows, f, lo, hi, idx),
@@ -558,7 +568,10 @@ def _rowview(it: dict, dataset: str) -> dict:
             "tone": it["tone"], "impact": it["impact"], "relevant": it["relevant"], "critical": it["critical"],
             "main_category": mc, "main_category_label": CAT_LABELS.get(mc, ""), "main_category_score": it["cats"].get(mc) if mc else None,
             "dept_main": d[0]["name"] if d else "", "dept_more": max(len(d) - 1, 0), "lang": it["lang"],
-            "event_url": f"/event/{it['id']}" if dataset == "live" else ""}
+            "event_url": f"/event/{it['id']}" if dataset == "live" else "",
+            "assessment_source": it["assessment_source"], "edited_by": it["edited_by"], "edited_at": it["edited_at"], "edited_fields": it["edited_fields"],
+            "model_changed": it["model_changed"],
+            "edit_url": f"/item/{it['id']}/edit" if dataset == "live" else ""}   # архивная разметка команды здесь не правится
 
 
 def items_page(params, today: str, sort: str = "", page: int = 1, order: str = "", limit: int = 0) -> dict:
@@ -584,7 +597,10 @@ def items_page(params, today: str, sort: str = "", page: int = 1, order: str = "
 
 
 CSV_COLUMNS = ["published_at", "title", "url", "source", "lang", "relevant", "tone", "impact", "main_category", "cat_econ", "cat_polit", "cat_social", "cat_tech",
-               "cat_nature", "departments", "departments_detail", "explanation", "confidence", "needs_review", "method", "critical", "news_id", "dataset"]
+               "cat_nature", "departments", "departments_detail", "explanation", "confidence", "needs_review", "method", "critical", "news_id", "dataset",
+               "assessment_source", "edited_fields", "edited_by", "edited_at",
+               "model_relevant", "model_tone", "model_impact", "model_cat_econ", "model_cat_polit", "model_cat_social", "model_cat_tech", "model_cat_nature",
+               "model_departments", "model_explanation"]
 
 
 def items_csv(params, today: str) -> str:
@@ -602,5 +618,8 @@ def items_csv(params, today: str) -> str:
     for it in sel:
         w.writerow([it["published_at"], it["title"], it["url"], it["source"], it["lang"], it["relevant"], it["tone"], it["impact"], it["main_category"],
                     *[it["cat_" + c] for c in CATS], ";".join(d["name"] for d in it["departments_detail"]), json.dumps(it["departments_detail"], ensure_ascii=False),
-                    it["explanation"], it["confidence"], it["needs_review"], it["method"], int(it["critical"]), it["id"], f.dataset])
+                    it["explanation"], it["confidence"], it["needs_review"], it["method"], int(it["critical"]), it["id"], f.dataset,
+                    it["assessment_source"], ";".join(it["edited_fields"]), it["edited_by"] or "", it["edited_at"] or "",
+                    it["model"]["relevant"], it["model"]["tone"], it["model"]["impact"], *[it["model"]["cats"][c] for c in CATS],
+                    it["model"]["departments"], it["model"]["explanation"]])
     return "﻿" + buf.getvalue()

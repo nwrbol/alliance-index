@@ -2,7 +2,7 @@
 import sqlite3
 from contextlib import contextmanager
 
-from . import config
+from . import assessment, config
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS news(
@@ -63,7 +63,7 @@ CREATE INDEX IF NOT EXISTS ix_fi_url ON fetch_items(url);
 CREATE INDEX IF NOT EXISTS ix_fi_time ON fetch_items(collected_at);
 CREATE INDEX IF NOT EXISTS ix_fr_src ON fetch_runs(source_name, started_at);
 CREATE INDEX IF NOT EXISTS ix_ir_time ON indicator_runs(ts);
-"""
+""" + assessment.TABLES_SQL + assessment.VIEWS_SQL   # ручной слой оценки и представления v_assessment / v_news (их и читает весь сайт)
 
 
 def connect() -> sqlite3.Connection:
